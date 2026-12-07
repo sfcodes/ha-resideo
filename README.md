@@ -6,9 +6,10 @@
 [![License](https://img.shields.io/github/license/sfcodes/ha-resideo)](LICENSE)
 
 Control your **Resideo** thermostats from Home Assistant. Sign in with the **same email and
-password** you use in the **First Alert** app — Resideo's current app for these thermostats —
-and that's the whole setup. From then on everything stays in sync in real time: change something
-on the thermostat or in the app, and Home Assistant sees it a second later.
+password** you use in the **Resideo Connect** app — Resideo's current app for these
+thermostats, called **First Alert** until October 2026 — and that's the whole setup. From then
+on everything stays in sync in real time: change something on the thermostat or in the app, and
+Home Assistant sees it a second later.
 
 > [!NOTE]
 > Home Assistant already ships with a [Lyric](https://www.home-assistant.io/integrations/lyric/)
@@ -17,22 +18,23 @@ on the thermostat or in the app, and Home Assistant sees it a second later.
 > credentials and **streams changes in real time**.
 
 > [!IMPORTANT]
-> This works with thermostats you manage in the **First Alert** app — ElitePRO S1200, X8S,
+> This works with thermostats you manage in the **Resideo Connect** app — ElitePRO S1200, X8S,
 > T9/T10, and T5/T6. It does **not** reach older **Lyric**-branded thermostats (like the
 > **Lyric Round**), which live on a separate Resideo system. And if Resideo hasn't yet moved
 > your account to its newer login, sign-in is rejected even with the right password.
 > [Supported devices](#supported-devices) explains both — and how to fix them.
 >
-> **A heads-up on Resideo's confusing app names:** the current app for these thermostats is
-> **First Alert**. The app now called **Resideo** on your phone (it used to be **Honeywell
-> Home**) is the *older* one, on the system this integration can't use. When setup asks for a
-> login, it means your **First Alert** account.
+> **A heads-up on Resideo's confusing app names:** both of its apps now start with "Resideo".
+> The current one for these thermostats is **Resideo Connect** — the **First Alert** app,
+> renamed in October 2026 with the same account and devices. **Resideo - Smart Home** (it used
+> to be **Honeywell Home**) is the *older* one, on the system this integration can't use. When
+> setup asks for a login, it means your **Resideo Connect** account.
 >
-> **First Alert is only offered in some countries.** As of October 2026 it's in the US, Canada,
-> Mexico, Central and South America (except Brazil), parts of the Caribbean, Saudi Arabia, the
-> UAE, Qatar, Kuwait, and India — but **not in Europe, the UK, Australia, or New Zealand**.
-> Thermostats there live in the older **Resideo** app, which this integration can't use. See
-> [Supported devices](#supported-devices).
+> **Resideo Connect is only offered in some countries.** As of November 2026 it's in the US,
+> Canada, Mexico, Central and South America (except Brazil), parts of the Caribbean, the UK,
+> Saudi Arabia, the UAE, Qatar, Kuwait, and India — but **not in the rest of Europe, Australia,
+> or New Zealand**. Thermostats there live in the older **Resideo - Smart Home** app, which
+> this integration can't use. See [Supported devices](#supported-devices).
 
 ## What you get
 
@@ -112,7 +114,7 @@ the async API client (`aioresideo`) is vendored inside it, and the only runtime 
 Or: Settings → Devices & Services → **Add Integration** → **Resideo**. Sign in however you
 like:
 
-- **Email and password** — the same login you use in the **First Alert** app (sent only to
+- **Email and password** — the same login you use in the **Resideo Connect** app (sent only to
   Resideo's own sign-in endpoint; only the resulting refresh token gets stored). Try this first.
 - **Sign in with your browser** — opens Resideo's own sign-in page so you log in there
   instead, then you paste the redirect back. Slower, but it's the one that works when
@@ -129,8 +131,8 @@ silently broken integration.
 
 ## Data updates
 
-This integration is `cloud_push`: after one REST bootstrap against Resideo's
-native API at `api.ha.resideo.com` (the same backend the First Alert app uses), it parks on a persistent
+This integration is `cloud_push`: after one REST bootstrap against Resideo's native API at
+`api.ha.resideo.com` (the same backend the Resideo Connect app uses), it parks on a persistent
 Azure SignalR stream — so thermostat, app, and schedule changes land in Home Assistant in
 **~1–3 seconds**, including the ones someone makes on the wall. Your own commands show up
 instantly (optimistically), get confirmed by the stream, then double-checked by a quiet
@@ -141,41 +143,45 @@ this integration simply doesn't poll.
 
 ## Supported devices
 
-Sign in with your **First Alert** account — Resideo's current app for these thermostats.
-Confusingly, that is **not** the app now called _Resideo_ on your phone (it used to be
-_Honeywell Home_), which is the older one this integration can't use. Here's each:
+Sign in with your **Resideo Connect** account — Resideo's current app for these thermostats,
+called **First Alert** until October 2026. Confusingly, that is **not** the app called
+_Resideo - Smart Home_ (it used to be _Honeywell Home_), which is the older one this
+integration can't use. The icons tell them apart:
 
 <table>
 <tr>
 <td width="50%" align="center" valign="top">
 
-**✅ First Alert** — the current app, use this one
+**✅ Resideo Connect** (formerly First Alert) — the current app, use this one
 
-<img src="https://raw.githubusercontent.com/sfcodes/ha-resideo/main/docs/images/app-new-first-alert.png" width="230" alt="The First Alert app — Resideo's current app for these thermostats">
+<img src="https://raw.githubusercontent.com/sfcodes/ha-resideo/main/docs/images/app-resideo-connect.png" width="120" alt="The Resideo Connect app icon: the words “resideo connect” in dark red on beige">
 
-[Google Play](https://play.google.com/store/apps/details?id=com.resideo.firstalert) · `com.resideo.firstalert`
+[App Store](https://apps.apple.com/us/app/resideo-connect/id6457097692) · [Google Play](https://play.google.com/store/apps/details?id=com.resideo.firstalert) · `com.resideo.firstalert`
 
 </td>
 <td width="50%" align="center" valign="top">
 
-**❌ Resideo** (formerly Honeywell Home) — the older app, can't be used here
+**❌ Resideo - Smart Home** (formerly Honeywell Home) — the older app, can't be used here
 
-<img src="https://raw.githubusercontent.com/sfcodes/ha-resideo/main/docs/images/app-old-resideo.png" width="230" alt="The older Resideo app, formerly Honeywell Home">
+<img src="https://raw.githubusercontent.com/sfcodes/ha-resideo/main/docs/images/app-resideo-smart-home.png" width="120" alt="The Resideo - Smart Home app icon: a white outline of a house on red">
 
-[Google Play](https://play.google.com/store/apps/details?id=com.honeywell.android.lyric) · `com.honeywell.android.lyric`
+[App Store](https://apps.apple.com/us/app/resideo-smart-home/id880332077) · [Google Play](https://play.google.com/store/apps/details?id=com.honeywell.android.lyric) · `com.honeywell.android.lyric`
 
 </td>
 </tr>
 </table>
 
-If a thermostat shows up in your **First Alert** app, this integration can drive it. That
+The current app kept its store id through the rename, which is why it still reads
+`firstalert`.
+
+If a thermostat shows up in your **Resideo Connect** app, this integration can drive it. That
 includes:
 
 | Thermostat | Status |
 | --- | --- |
 | **ElitePRO S1200 Smart**, **X8S Smart** — with wireless room sensors | ✅ Built and tested against these |
 | **T9 / T10 Smart** and newer models | ☑️ Expected to work — let me know if you try one out |
-| **T5**, **T5+**, **T6**, **T6R Smart** | ☑️ Work when set up in the **First Alert** app (confirmed by a user running a T5) |
+| **T5**, **T5+**, **T6**, **T6R Smart** | ☑️ Work when set up in the **Resideo Connect** app (confirmed by a user running a T5) |
 
 Smoke detectors and other Resideo products aren't supported yet — if you own one and want to
 help wire it up, contributions are warmly welcome.
@@ -187,35 +193,40 @@ There are three reasons it can fail, each with a clear symptom.
 **1. The thermostat is an older Lyric one.** A few Honeywell thermostats — the **Lyric Round**
 and other older **Lyric**-branded units — run on a separate, older Resideo cloud that this
 integration can't reach. It's not about the model number: a **T5** or **T6** set up in the
-**First Alert** app is fine; a **Lyric**-branded thermostat is not. The quick test is which app
-shows it — if it appears in **First Alert**, it works here. If it only shows in the **Resideo**
-app (the one formerly called **Honeywell Home**), a supported model can be moved over by
-following [Resideo's instructions][switch-apps]; a **Lyric**-branded one can't, so use Home
-Assistant's built-in [Lyric](https://www.home-assistant.io/integrations/lyric/) integration for
-those.
+**Resideo Connect** app is fine; a **Lyric**-branded thermostat is not. The quick test is which
+app shows it — if it appears in **Resideo Connect**, it works here. If it only shows in the
+**Resideo - Smart Home** app (the one formerly called **Honeywell Home**), a supported model can
+be moved over by following [Resideo's instructions][switch-apps]; a **Lyric**-branded one can't,
+so use Home Assistant's built-in [Lyric](https://www.home-assistant.io/integrations/lyric/)
+integration for those.
 
 > **Symptom:** sign-in succeeds, then setup fails with _"No supported thermostats in this
 > Resideo account."_
 
-**2. Your account is on Resideo's older login.** The **First Alert** app uses a newer login, and
-the old one — behind the **Resideo** app (formerly **Honeywell Home**) — is a completely separate
-sign-in. Until your thermostat is moved over, the same email and password that work in the old app
-are rejected here. **Fix:** move it to the First Alert app by following Resideo's own guide,
-[Switching from the Resideo app to the First Alert app][switch-apps], then sign in here again.
+**2. Your account is on Resideo's older login.** The **Resideo Connect** app uses a newer login,
+and the old one — behind the **Resideo - Smart Home** app (formerly **Honeywell Home**) — is a
+completely separate sign-in. Until your thermostat is moved over, the same email and password
+that work in the old app are rejected here. **Fix:** move it to the Resideo Connect app by
+following Resideo's own guide, [Switching from the Resideo app to the First Alert
+app][switch-apps], then sign in here again. Resideo wrote that guide before the rename: its
+"First Alert app" is Resideo Connect, and its "Resideo app" is Resideo - Smart Home.
 
 > **Symptom:** sign-in is **rejected**, even though the password is definitely right.
 
-**3. First Alert isn't available in your country.** Resideo only offers the First Alert app in
-the Americas, a few Gulf states, and India. Elsewhere — **all of Europe, the UK, Australia, and
-New Zealand** — Honeywell Home thermostats are set up in the **Resideo** app (formerly
-**Honeywell Home**), on the older system this integration can't reach. Moving the thermostat
-over, the fix for reason 2, isn't possible from these countries, because the First Alert app
-can't be installed there. There's no workaround on this integration's side; Home Assistant's
-built-in [Lyric](https://www.home-assistant.io/integrations/lyric/) integration is the
-remaining route.
+**3. Resideo Connect isn't available in your country.** Resideo only offers the Resideo Connect
+app in the Americas, the UK, a few Gulf states, and India. Elsewhere — **the rest of Europe,
+Australia, and New Zealand** — Honeywell Home thermostats are set up in the **Resideo - Smart
+Home** app (formerly **Honeywell Home**), on the older system this integration can't reach.
+Moving the thermostat over, the fix for reason 2, isn't possible from these countries, because
+the Resideo Connect app can't be installed there. There's no workaround on this integration's
+side; Home Assistant's built-in [Lyric](https://www.home-assistant.io/integrations/lyric/)
+integration is the remaining route.
 
-> **Symptom:** you can't find First Alert in your app store, and sign-in here is **rejected**
-> even though your **Resideo** app login works.
+The UK is new: Resideo Connect appeared in its app stores around the October 2026 rename, and
+nobody has reported moving a UK thermostat over yet. If you try it, let me know how it goes.
+
+> **Symptom:** you can't find Resideo Connect in your app store, and sign-in here is
+> **rejected** even though your **Resideo - Smart Home** app login works.
 
 [switch-apps]: https://www.resideo.com/us/en/support/if-i-switch-from-the-resideo-app-to-the-first-alert-app-what-will-happen-to-my-current-integrations/
 
@@ -262,22 +273,23 @@ red "Failed to launch" error your browser may show afterwards is not a failure: 
 redirect you are there to copy.
 
 **Sign-in is rejected, but the same password works in your phone app.** Your account is still on
-Resideo's older login — the one behind the **Resideo** app (formerly **Honeywell Home**) — not
-the newer one the **First Alert** app and this integration use. Move your thermostat to First
-Alert by following [Resideo's instructions][switch-apps], then sign in here again. See
-[Supported devices](#supported-devices) for the three setup failures and their fixes.
+Resideo's older login — the one behind the **Resideo - Smart Home** app (formerly **Honeywell
+Home**) — not the newer one the **Resideo Connect** app and this integration use. Move your
+thermostat to Resideo Connect by following [Resideo's instructions][switch-apps], then sign in
+here again. See [Supported devices](#supported-devices) for the three setup failures and their
+fixes.
 
-**You can't find First Alert in your app store.** It isn't offered in your country — Resideo
-doesn't publish First Alert in Europe, the UK, Australia, or New Zealand. Thermostats there
-run on the older system this integration can't reach; see
+**You can't find Resideo Connect in your app store.** It isn't offered in your country —
+outside the UK, Resideo doesn't publish it in Europe, nor in Australia or New Zealand.
+Thermostats there run on the older system this integration can't reach; see
 [Supported devices](#supported-devices).
 
 **Setup fails with "No supported thermostats in this Resideo account."** Your sign-in worked —
 the account just holds nothing this integration can drive. The message lists what it *did* find,
 which is usually the giveaway; if that list is empty, or your thermostat only shows in the older
-**Resideo** app (formerly **Honeywell Home**), see [Supported devices](#supported-devices). This
-one doesn't retry on its own, because it isn't a temporary failure: sort out the account side,
-then reload the entry.
+**Resideo - Smart Home** app (formerly **Honeywell Home**), see
+[Supported devices](#supported-devices). This one doesn't retry on its own, because it isn't a
+temporary failure: sort out the account side, then reload the entry.
 
 (Versions up to 0.2.0 reported this as `No SignalR-capable thermostat locations found`. Same
 cause — and that's *SignalR*, Microsoft's push-messaging service, not anything to do with
@@ -290,8 +302,8 @@ again.
 **"Resideo's cloud is refusing requests", and everything went unavailable.** Every call is
 coming back as HTTP 503, and Home Assistant raises a repair notice quoting whatever Resideo's
 servers said. That response looks identical whether Resideo is having an outage or has simply
-stopped serving the address this integration uses — so open the First Alert app on your phone,
-which settles it in seconds. If the app is broken too, it's an outage: wait, and everything
+stopped serving the address this integration uses — so open the Resideo Connect app on your
+phone, which settles it in seconds. If the app is broken too, it's an outage: wait, and everything
 comes back on its own. If the app works normally, the endpoint has most likely been retired
 and you need a newer version of this integration. Resideo did precisely that in September
 2026, moving the consumer API to a new host and leaving the old one answering "The API is

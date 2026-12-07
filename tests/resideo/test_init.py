@@ -189,8 +189,8 @@ async def test_repair_text_resolves_and_sends_the_user_to_the_phone_app(
     Home Assistant reads `translations/en.json`, never `strings.json` (hassfest validates the
     latter), so a block spliced into only one of them renders as a raw key in the UI with every
     unit test still green. And the copy itself carries the discriminator: nothing in a 503 tells
-    "Resideo is down" apart from "Resideo stopped serving this address", but the First Alert app
-    does, instantly. If that instruction is ever edited out, the card is unactionable again.
+    "Resideo is down" apart from "Resideo stopped serving this address", but the Resideo Connect
+    app does, instantly. If that instruction is ever edited out, the card is unactionable again.
     """
     from homeassistant.helpers import translation
 
@@ -199,7 +199,7 @@ async def test_repair_text_resolves_and_sends_the_user_to_the_phone_app(
     assert strings[f"{prefix}.title"]
     description = strings[f"{prefix}.description"]
 
-    assert "First Alert app" in description
+    assert "Resideo Connect app" in description
     # Both halves of the fork, or the user can't act on the answer either way.
     assert "app is failing too" in description
     assert "app still works normally" in description
