@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from datetime import UTC, datetime, timedelta
@@ -16,6 +17,10 @@ from custom_components.resideo.aioresideo import (
 )
 from custom_components.resideo.aioresideo.client import ResideoClient
 from custom_components.resideo.aioresideo.const import SIGNALR_FEED_RECONNECT_MARGIN
+from custom_components.resideo.aioresideo.exceptions import (
+    ResideoConnectionError,
+    ResideoUnavailableError,
+)
 
 
 def test_parse_live_feed_setpoint(fixture_loader) -> None:
@@ -88,3 +93,88 @@ def test_feed_expiry_ignores_a_stale_stamp() -> None:
         assert stream._feed_expiry == pytest.approx(time.time() + 600, abs=5)  # unchanged
     stream._note_expiry("not-a-timestamp")
     assert stream._feed_expiry == pytest.approx(time.time() + 600, abs=5)
+
+
+@pytest.mark.parametrize(("failed_attempts", "reported"), [(1, 0), (2, 1), (3, 2)])
+async def test_one_failed_reconnect_is_not_reported(
+    monkeypatch: pytest.MonkeyPatch, failed_attempts: int, reported: int
+) -> None:
+    """A reconnect that fails once and works a second later leaves the entities alone
+    (issue #25); from the second failure in a row on, each one is reported."""
+    errors: list[Exception] = []
+    stream = ResideoStream(None, "node", ["AABBCCDDEEFF"], lambda _ev: None, on_error=errors.append)
+    attempts = 0
+
+    async def connect_once() -> None:
+        nonlocal attempts
+        attempts += 1
+        if attempts <= failed_attempts:
+            raise ResideoConnectionError("SignalR WSS connect failed")
+
+    async def recv_loop() -> None:
+        stream._closing = True  # the connection came up: end the supervisor
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(stream, "_connect_once", connect_once)
+    monkeypatch.setattr(stream, "_recv_loop", recv_loop)
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+
+    await stream.async_run()
+
+    assert attempts == failed_attempts + 1
+    assert len(errors) == reported
+
+
+async def test_a_refused_reconnect_is_reported_the_first_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 503 is Resideo refusing, which the repair card is for; it does not wait for a retry."""
+    errors: list[Exception] = []
+    stream = ResideoStream(None, "node", ["AABBCCDDEEFF"], lambda _ev: None, on_error=errors.append)
+
+    async def connect_once() -> None:
+        stream._closing = True
+        raise ResideoUnavailableError("POST .../negotiate -> 503", service_message=None)
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(stream, "_connect_once", connect_once)
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+
+    await stream.async_run()
+
+    assert len(errors) == 1
+
+
+async def test_a_connection_that_fails_after_connecting_every_time_is_reported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Connecting is not enough to start over: a subscribe the cloud refuses on every attempt
+    connects each time, and has to surface from the second one on."""
+    errors: list[Exception] = []
+    stream = ResideoStream(None, "node", ["AABBCCDDEEFF"], lambda _ev: None, on_error=errors.append)
+    attempts = 0
+
+    async def connect_once() -> None:
+        nonlocal attempts
+        attempts += 1
+
+    async def recv_loop() -> None:
+        if attempts == 3:
+            stream._closing = True
+            return
+        raise ResideoConnectionError("SubscribeSignalRV2 rejected: no")
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(stream, "_connect_once", connect_once)
+    monkeypatch.setattr(stream, "_recv_loop", recv_loop)
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+
+    await stream.async_run()
+
+    assert len(errors) == 1
