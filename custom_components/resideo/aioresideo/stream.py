@@ -32,7 +32,12 @@ from .const import (
     SIGNALR_RECORD_SEPARATOR,
     SIGNALR_STALL_TIMEOUT,
 )
-from .exceptions import ResideoAuthError, ResideoConnectionError, ResideoError
+from .exceptions import (
+    ResideoAuthError,
+    ResideoConnectionError,
+    ResideoError,
+    ResideoUnavailableError,
+)
 from .objects.events import ResideoEvent, parse_event
 
 _LOGGER = logging.getLogger(__name__)
@@ -88,6 +93,7 @@ class ResideoStream:
     async def async_run(self) -> None:
         """Supervisor loop: keep the connection up, reconnecting with backoff, until cancelled."""
         backoff = 1.0
+        failures = 0  # in a row, since the last connection that ran
         adopt = self._ws is not None and not self._ws.closed  # adopt the setup-gate connection
         while not self._closing:
             try:
@@ -96,6 +102,7 @@ class ResideoStream:
                 adopt = False
                 backoff = 1.0
                 await self._recv_loop()  # returns when the socket closes
+                failures = 0  # it connected and ran; a subscribe refused each time never does
             except asyncio.CancelledError:
                 raise
             except ResideoAuthError as err:
@@ -105,7 +112,14 @@ class ResideoStream:
                 self._closing = True  # stop the supervisor; reauth/reload owns recovery
             except (TimeoutError, ResideoError, aiohttp.ClientError, OSError) as err:
                 _LOGGER.warning("SignalR error: %s (reconnect in %.0fs)", err, backoff)
-                if self._on_error is not None:
+                failures += 1
+                # The connection is cycled every few minutes for a fresh feed, so now and then an
+                # attempt fails for no lasting reason and the retry a second later works. The
+                # state in memory is seconds old at that point; reporting the first failure
+                # turned every entity unavailable until the retry. The second in a row is real,
+                # and so is a 503 the first time: that is Resideo refusing, not a slow answer.
+                refused = isinstance(err, ResideoUnavailableError)
+                if (failures > 1 or refused) and self._on_error is not None:
                     self._on_error(err)
             finally:
                 await self._teardown_socket()

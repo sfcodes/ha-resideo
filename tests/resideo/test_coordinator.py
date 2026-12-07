@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 from copy import deepcopy
 
@@ -168,6 +169,62 @@ async def test_reconnect_resync_refreshes_data(
     await hass.async_block_till_done()
 
     assert hass.states.get(temp).state == "68.0"
+
+
+async def test_one_failed_resync_on_reconnect_keeps_the_state(
+    hass: HomeAssistant, init_integration, mock_api, shadows, device_shadow
+) -> None:
+    """The re-read on a reconnect fails once and works three seconds later: nothing goes
+    unavailable (issue #25)."""
+    temp = eid(hass, "sensor", f"{MAC}_indoor_temperature")
+    before = hass.states.get(temp).state
+    shadows[MAC] = ResideoConnectionError("timed out")
+
+    await mock_api.streams[0].on_connected()
+    await hass.async_block_till_done()
+
+    assert init_integration.runtime_data.last_update_success
+    assert hass.states.get(temp).state == before
+
+    device_shadow["Reported"]["DisplayedIndoorTemperature"] = 68.0
+    shadows[MAC] = device_shadow
+    await advance_time(hass, 4)
+    assert hass.states.get(temp).state == "68.0"
+
+
+async def test_two_streams_reconnecting_together_both_ride_out_a_failed_resync(
+    hass: HomeAssistant, init_integration, mock_api
+) -> None:
+    """An account with two locations has two streams, and they reconnect together. Their
+    re-reads run one after the other, and the first to fail must not use up the allowance of
+    the second, which was already waiting."""
+    temp = eid(hass, "sensor", f"{MAC}_indoor_temperature")
+    before = hass.states.get(temp).state
+
+    async def fail_after_a_moment(_mac: str) -> None:
+        await asyncio.sleep(0)  # lets the second reconnect start before the first read fails
+        raise ResideoConnectionError("timed out")
+
+    mock_api.async_get_device.side_effect = fail_after_a_moment
+    stream = mock_api.streams[0]
+    await asyncio.gather(stream.on_connected(), stream.on_connected())
+    await hass.async_block_till_done()
+
+    assert init_integration.runtime_data.last_update_success
+    assert hass.states.get(temp).state == before
+
+
+async def test_a_second_failed_resync_after_a_reconnect_is_reported(
+    hass: HomeAssistant, init_integration, mock_api, shadows
+) -> None:
+    temp = eid(hass, "sensor", f"{MAC}_indoor_temperature")
+    shadows[MAC] = ResideoConnectionError("api down")
+
+    await mock_api.streams[0].on_connected()
+    await advance_time(hass, 4)
+
+    assert not init_integration.runtime_data.last_update_success
+    assert hass.states.get(temp).state == "unavailable"
 
 
 async def test_one_failing_device_keeps_others_and_its_own_previous_data(

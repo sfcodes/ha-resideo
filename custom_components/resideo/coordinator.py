@@ -114,6 +114,9 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             immediate=False,
             function=self.async_refresh,
         )
+        # How many re-reads on a reconnect are running (see ``_on_stream_connected``). A count,
+        # not a flag: an account with two locations has two streams, and they reconnect together.
+        self._reconnect_resyncs = 0
         # accessoryValue (remote-sensor occupancy config) has no per-field merge, so every write
         # must send the full body — but its three controls (sensitivity + the two exclude flags)
         # are separate entities. These per-accessory optimistic overrides are the shared source for
@@ -203,6 +206,14 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
                 if unavailable is not None:
                     async_report_unavailable(self.hass, self.config_entry, unavailable)
                     raise UpdateFailed(unavailable_reason(unavailable))
+                if self._reconnect_resyncs and self.data and self.last_update_success:
+                    _LOGGER.warning(
+                        "Resync on reconnect failed, reading again in %.0fs: %s",
+                        RESYNC_DEBOUNCE,
+                        "; ".join(failures),
+                    )
+                    self.schedule_resync()
+                    return self.data
                 raise UpdateFailed("; ".join(failures))
             _LOGGER.warning(
                 "Resync failed for %d of %d thermostat(s): %s",
@@ -455,8 +466,19 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         self._resync_debouncer.async_schedule_call()
 
     async def _on_stream_connected(self) -> None:
-        """Resync once on each (re)connect — catch changes missed while down + never-pushed fields."""
-        await self.async_refresh()
+        """Resync once on each (re)connect — catch changes missed while down + never-pushed fields.
+
+        The connection is cycled every few minutes, so this read runs that often, and now and
+        then one of them fails for no lasting reason. The state held is then as old as the last
+        push; failing the update turned every entity unavailable until the next read. So one
+        failed read here keeps the state and reads again; the second failure is reported. A 503
+        and a rejected token are reported at once, as everywhere else.
+        """
+        self._reconnect_resyncs += 1
+        try:
+            await self.async_refresh()
+        finally:
+            self._reconnect_resyncs -= 1
 
     @callback
     def _on_stream_error(self, err: Exception) -> None:
