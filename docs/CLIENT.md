@@ -1,9 +1,9 @@
 # aioresideo — vendored client reference
 
 Async Python client for the **private Resideo consumer API** at `api.ha.resideo.com` — the same
-backend the Resideo / First Alert mobile app uses. It authenticates through the app's own public
-**Auth0** client with your normal Resideo email/password (or a refresh token), so **no
-`developer.honeywellhome.com` account is required**.
+backend the Resideo Connect mobile app (formerly First Alert) uses. It authenticates through the
+app's own public **Auth0** client with your normal Resideo email/password (or a refresh token),
+so **no `developer.honeywellhome.com` account is required**.
 
 This client is **vendored** into the integration at `custom_components/resideo/aioresideo/`
 (it is not published to PyPI). Within the integration it is imported relatively, e.g.
