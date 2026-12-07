@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 
-from .conftest import MAC, eid
+from custom_components.resideo.const import DOMAIN
+from tests.homes import load_home
+
+from .conftest import MAC, eid, home_api, setup_integration
 
 # The Guest Room remote air sensor in rooms.json.
 ACCESSORY_SWITCH_UID = f"{MAC}_room1_acc1_exclude_motion"
@@ -115,3 +121,151 @@ async def test_sensitivity_select_holds_until_reported(
     await hass.async_block_till_done()
     assert hass.states.get(select_id).state == "High"
     assert coordinator.accessory_override(MAC, 1) == {}  # shared override cleared
+
+
+def _confirmed_priority_writes(home: dict) -> list[dict]:
+    """The ``priority`` bodies a home's thermostat accepted and confirmed, oldest first."""
+    return [
+        write["body"]
+        for write in home["data"]["devices"][0]["writes"]
+        if write["command"] == "priority" and (write.get("confirmation") or {}).get("success")
+    ]
+
+
+async def test_room_priority_sends_the_list_a_thermostat_confirmed(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """The home reports room 2 deselected. Selecting it sends a list its thermostat confirmed."""
+    home = load_home("elitepro-s1200-eim-redlink")
+    confirmed = _confirmed_priority_writes(home)[0]
+    api = home_api(home)
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+    room_2 = eid(hass, "switch", f"{mac}_room2_acc3_room_priority")
+    assert hass.states.get(room_2).state == "off"
+    assert hass.states.get(eid(hass, "switch", f"{mac}_room1_acc2_room_priority")).state == "on"
+    assert hass.states.get(eid(hass, "switch", f"{mac}_room0_room_priority")).state == "on"
+
+    await hass.services.async_call("switch", "turn_on", {"entity_id": room_2}, blocking=True)
+
+    api.async_set_priority.assert_awaited_once_with(
+        mac,
+        confirmed["CurrentPriority"]["PriorityType"],
+        confirmed["CurrentPriority"]["SelectedRooms"],
+        status=confirmed["PriorityStatus"],
+    )
+    assert hass.states.get(room_2).state == "on"  # optimistic
+
+
+async def test_room_priority_switches_compose_one_list(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """A second switch inside the read-back window carries the first, as the excludes do."""
+    api = home_api(load_home("elitepro-s1200-eim-redlink"))
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+
+    for switch in (f"{mac}_room2_acc3_room_priority", f"{mac}_room1_acc2_room_priority"):
+        await hass.services.async_call(
+            "switch", "toggle", {"entity_id": eid(hass, "switch", switch)}, blocking=True
+        )
+
+    assert api.async_set_priority.await_args_list[1].args == (
+        mac,
+        "PickARoom",
+        [0, 2, 3, 4, 5, 8, 9, 10, 11],  # room 2 in (still pending), room 1 out
+    )
+
+
+@pytest.mark.parametrize(
+    ("missing", "reason"),
+    [
+        (("priority", "PriorityStatus"), "permanent hold"),
+        # The hold the shadow keeps live, when /priority has not been re-read yet.
+        (("shadow", "Reported", "Setpoint", "SetpointStatus"), "permanent hold"),
+    ],
+)
+async def test_room_priority_sends_nothing_no_thermostat_has_confirmed(
+    hass: HomeAssistant, mock_config_entry, missing: tuple[str, ...], reason: str
+) -> None:
+    """Only PickARoom on a permanent hold was confirmed. No capture reports another mode or
+    hold, so each case takes the value away instead of typing one in."""
+    home = load_home("elitepro-s1200-eim-redlink")
+    block = home["data"]["devices"][0]
+    for key in missing[:-1]:
+        block = block[key]
+    del block[missing[-1]]
+    api = home_api(home)
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+
+    with pytest.raises(ServiceValidationError, match=reason):
+        await hass.services.async_call(
+            "switch",
+            "turn_on",
+            {"entity_id": eid(hass, "switch", f"{mac}_room2_acc3_room_priority")},
+            blocking=True,
+        )
+    api.async_set_priority.assert_not_awaited()
+
+
+async def test_room_priority_needs_pick_a_room_and_the_thermostats_own_room(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """What the thermostat reports changes after setup; nothing is sent on either change."""
+    api = home_api(load_home("elitepro-s1200-eim-redlink"))
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+    room_2 = eid(hass, "switch", f"{mac}_room2_acc3_room_priority")
+    reported = mock_config_entry.runtime_data.data[mac].priority.attributes["Priority"]
+
+    # Its own room deselected in the app: no list from here would have it, except by adding it.
+    reported["SelectedRooms"].remove(0)
+    with pytest.raises(ServiceValidationError, match="thermostat's own room"):
+        await hass.services.async_call("switch", "turn_on", {"entity_id": room_2}, blocking=True)
+    reported["SelectedRooms"].insert(0, 0)
+
+    del reported["PriorityType"]  # no capture reports a mode other than PickARoom
+    with pytest.raises(ServiceValidationError, match="PickARoom mode"):
+        await hass.services.async_call("switch", "turn_on", {"entity_id": room_2}, blocking=True)
+
+    api.async_set_priority.assert_not_awaited()
+
+
+async def test_no_room_priority_switches_without_a_reported_mode(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    home = load_home("elitepro-s1200-eim-redlink")
+    del home["data"]["devices"][0]["priority"]["Priority"]["PriorityType"]
+    api = home_api(home)
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("switch", DOMAIN, f"{mac}_room2_acc3_exclude_motion")
+    assert not registry.async_get_entity_id("switch", DOMAIN, f"{mac}_room2_acc3_room_priority")
+    assert not registry.async_get_entity_id("switch", DOMAIN, f"{mac}_room0_room_priority")
+
+
+async def test_the_thermostats_own_room_stays_selected(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    api = home_api(load_home("elitepro-s1200-redlink"))
+    await setup_integration(hass, mock_config_entry, api)
+    with_sensors, alone = api.macs
+    rooms = [
+        eid(hass, "switch", f"{with_sensors}_{room}_room_priority")
+        for room in ("room0", "room1_acc1", "room2_acc2")
+    ]
+    assert [hass.states.get(room).state for room in rooms] == ["on", "on", "on"]
+
+    # The thermostat's own room is in every list a thermostat has confirmed: it stays.
+    with pytest.raises(ServiceValidationError, match="thermostat's own room"):
+        await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[0]}, blocking=True)
+    await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[1]}, blocking=True)
+    await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[2]}, blocking=True)
+
+    assert [call.args[2] for call in api.async_set_priority.await_args_list] == [[0, 2], [0]]
+    # A thermostat with no room sensor has nothing to pick between.
+    registry = er.async_get(hass)
+    assert not registry.async_get_entity_id("switch", DOMAIN, f"{alone}_room0_room_priority")

@@ -10,6 +10,10 @@ Per-accessory switches map to a remote room-sensor's aggregation flags (``access
 - **Exclude motion** (``excludeMotion`` → ``ExcludeMotion``)
 - **Exclude temperature** (``excludeTemp`` → ``ExcludeTemp``)
 
+Per-room switches choose the rooms the thermostat averages (``priority`` → ``/priority``
+``SelectedRooms``), for a thermostat that has room sensors:
+- **Priority** on each room sensor, **Thermostat room priority** on the thermostat
+
 Writes are **optimistic + reconciled**, mirroring the climate entity: the consumer API is async
 (``202`` = accepted, not applied) and the shadow lags a few seconds, so a successful write shows
 immediately and is reconciled against the next refresh. (The exclude flags read back in ~10 s — §10.4
@@ -25,13 +29,15 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .aioresideo import Resideo, ResideoAccessory
 from .aioresideo.const import (
     ADAPTIVE_RECOVERY_INTELLIGENT,
     ADAPTIVE_RECOVERY_NONE,
+    PRIORITY_PICK_A_ROOM,
+    SETPOINT_PERMANENT_HOLD,
     SYSTEM_SWITCH_EMERGENCY_HEAT,
     SYSTEM_SWITCH_HEAT,
 )
@@ -151,6 +157,18 @@ async def async_setup_entry(
                     ResideoAccessorySwitch(coordinator, mac, room, accessory, desc)
                     for desc in ACCESSORY_SWITCHES
                 )
+        # Picking rooms needs rooms to pick from: a thermostat with no room sensor has one.
+        sensors = data.rooms.air_sensor_accessories()
+        if sensors and data.priority.priority_type is not None:
+            entities.extend(
+                ResideoRoomPrioritySwitch(coordinator, mac, room, accessory)
+                for room, accessory in sensors
+            )
+            entities.extend(
+                ResideoThermostatRoomPrioritySwitch(coordinator, mac, room.id)
+                for room in data.rooms.rooms
+                if any(accessory.is_thermostat for accessory in room.accessories)
+            )
     async_add_entities(entities)
 
 
@@ -264,3 +282,116 @@ class ResideoAccessorySwitch(OptimisticWriteMixin, ResideoAccessoryEntity, Switc
                 f"Failed to set {self.entity_description.key}: {err}"
             ) from err
         await self._async_post_write({"is_on": on})
+
+
+class _RoomPriority(OptimisticWriteMixin):
+    """Whether one room is among those the thermostat averages (``SelectedRooms``).
+
+    A thermostat has confirmed this command in one situation only: ``PickARoom`` on a permanent
+    hold, with its own room among those selected. The switch sends nothing outside it. In particular
+    it never sends a hold status of its own choosing to a thermostat that is following its
+    schedule, because nobody has recorded what that does to the schedule.
+    """
+
+    _room_id: int
+
+    def _confirmed_values(self) -> dict[str, Any] | None:
+        priority = self.priority
+        if priority is None or priority.priority_type is None:
+            return None
+        return {"is_on": self._room_id in priority.selected_rooms}
+
+    @callback
+    def _on_optimistic_cleared(self, key: str) -> None:
+        # Also release this room's shared full-list override (see the coordinator helper).
+        self.coordinator.priority_override(self._mac).pop(self._room_id, None)
+
+    @property
+    def is_on(self) -> bool | None:
+        if "is_on" in self._optimistic:
+            return self._optimistic["is_on"]
+        priority = self.priority
+        if priority is None or priority.priority_type is None:
+            return None  # a failed ``/priority`` read leaves nothing to say, not "off"
+        return self._room_id in priority.selected_rooms
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._async_set(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._async_set(False)
+
+    async def _async_set(self, on: bool) -> None:
+        priority = self.priority
+        if priority is None:
+            raise HomeAssistantError("Room priority is unavailable")
+        if priority.priority_type != PRIORITY_PICK_A_ROOM:
+            raise ServiceValidationError(
+                "Rooms can be picked from Home Assistant only in PickARoom mode, and the "
+                f"thermostat reports {priority.priority_type or 'no mode'}. Change the mode in the "
+                "Resideo Connect app first."
+            )
+        # ``/priority`` is re-read only at a resync. The hold in the shadow follows every
+        # ``Setpoint`` push, so it is the one that knows the thermostat has just left its hold.
+        device = self.device
+        holds = (priority.priority_status, device.setpoint_status if device else None)
+        other = [hold for hold in holds if hold != SETPOINT_PERMANENT_HOLD]
+        if other:
+            raise ServiceValidationError(
+                "Rooms can be picked from Home Assistant only while the thermostat is on a "
+                f"permanent hold (it reports {other[0] or 'no hold status'}). Use the Resideo "
+                "Connect app for now."
+            )
+        # Every list a thermostat has confirmed has the thermostat's own room in it, so no
+        # other list is sent. That also keeps the list from ever being empty.
+        data = self._device_data
+        own = {
+            room.id
+            for room in (data.rooms.rooms if data else [])
+            if any(accessory.is_thermostat for accessory in room.accessories)
+        }
+        selected = set(self.coordinator.selected_rooms(self._mac, priority))
+        selected = selected | {self._room_id} if on else selected - {self._room_id}
+        if not own or not own <= selected:
+            raise ServiceValidationError(
+                "The thermostat's own room has to be among the selected rooms for a change "
+                "from Home Assistant. Use the Resideo Connect app for now."
+            )
+        try:
+            await self.coordinator.async_write_room_priority(
+                self._mac, priority, room_id=self._room_id, selected=on
+            )
+        except ResideoError as err:
+            raise HomeAssistantError(f"Failed to set room priority: {err}") from err
+        await self._async_post_write({"is_on": on})
+
+
+class ResideoRoomPrioritySwitch(_RoomPriority, ResideoAccessoryEntity, SwitchEntity):
+    """Room priority for a room sensor's room, on the sensor's device."""
+
+    _attr_translation_key = "room_priority"
+
+    def __init__(
+        self,
+        coordinator: ResideoDataUpdateCoordinator,
+        mac: str,
+        room,
+        accessory: ResideoAccessory,
+    ) -> None:
+        super().__init__(
+            coordinator, mac, room.id, accessory.accessory_id, room.name, accessory.model
+        )
+        self._attr_unique_id = f"{mac}_room{room.id}_acc{accessory.accessory_id}_room_priority"
+
+
+class ResideoThermostatRoomPrioritySwitch(_RoomPriority, ResideoEntity, SwitchEntity):
+    """Room priority for the room the thermostat itself is in, on the thermostat's device."""
+
+    _attr_translation_key = "thermostat_room_priority"
+
+    def __init__(
+        self, coordinator: ResideoDataUpdateCoordinator, mac: str, room_id: int
+    ) -> None:
+        super().__init__(coordinator, mac)
+        self._room_id = room_id
+        self._attr_unique_id = f"{mac}_room{room_id}_room_priority"

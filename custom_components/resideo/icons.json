@@ -57,7 +57,9 @@
       "schedule": { "default": "mdi:calendar-check" },
       "emergency_heat": { "default": "mdi:radiator" },
       "exclude_motion": { "default": "mdi:motion-sensor-off" },
-      "exclude_temperature": { "default": "mdi:thermometer-off" }
+      "exclude_temperature": { "default": "mdi:thermometer-off" },
+      "room_priority": { "default": "mdi:home-thermometer" },
+      "thermostat_room_priority": { "default": "mdi:home-thermometer" }
     },
     "select": {
       "occupancy_sensitivity": { "default": "mdi:motion-sensor" }

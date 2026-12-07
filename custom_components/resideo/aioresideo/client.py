@@ -364,7 +364,19 @@ class ResideoClient:
         rooms: list[int],
         status: str = SETPOINT_PERMANENT_HOLD,
     ) -> dict[str, Any]:
-        """Set room priority (PickARoom/FollowMe). ◐ TODO verify live."""
+        """Choose the rooms whose sensors the thermostat averages. The whole list is sent.
+
+        ``PickARoom`` with a list of rooms under ``PermanentHold`` was accepted, confirmed
+        (``changeSetpoint``) and read back from ``/priority`` on an ElitePRO S1200
+        (``tests/homes/elitepro-s1200-eim-redlink``). Each write there was followed by a
+        ``Setpoint`` push with the new rooms; the one after the second write repeats the hold
+        status, both setpoints and the fan of the one after the first, so on a permanent hold
+        the write moved nothing but the rooms. Nothing else has been confirmed:
+
+        - ``FollowMe`` with a list of rooms returns ``400`` ("FollowMe is not valid with
+          SelectedRooms"), and the body it does take is not known;
+        - no other ``status`` has been sent, so what one does to a running schedule is not known.
+        """
         return await self._command(
             mac,
             "priority",

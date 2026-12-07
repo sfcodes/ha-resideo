@@ -39,6 +39,7 @@ from .aioresideo import (
     ResideoThermostat,
     apply_live_feed,
 )
+from .aioresideo.const import PRIORITY_PICK_A_ROOM
 from .aioresideo.exceptions import (
     ResideoApiError,
     ResideoAuthError,
@@ -128,6 +129,9 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         # ignored, so every write must carry all four limits. Same shared-override trick (keyed by
         # mac) so two limit edits inside the ~2 s read-back window can't clobber each other.
         self._setpoint_limit_overrides: dict[str, dict[str, Any]] = {}
+        # priority takes the whole list of selected rooms, and each room is its own switch: the
+        # same trick again, keyed by mac, with the room id as the field.
+        self._priority_overrides: dict[str, dict[int, bool]] = {}
 
     async def _async_setup(self) -> None:
         """One-time discovery from the account graph: thermostats, SignalR targets, country."""
@@ -350,6 +354,38 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
                 heat_max=ov.get("heat_max", configuration.max_heat_setpoint),
                 cool_min=ov.get("cool_min", configuration.min_cool_setpoint),
                 cool_max=ov.get("cool_max", configuration.max_cool_setpoint),
+            ),
+        )
+
+    def priority_override(self, mac: str) -> dict[int, bool]:
+        """Shared optimistic overrides for which rooms are selected (see ``__init__``)."""
+        return self._priority_overrides.setdefault(mac, {})
+
+    def selected_rooms(self, mac: str, priority: ResideoPriority) -> list[int]:
+        """The rooms selected once every pending switch is applied to what the cloud reports."""
+        override = self.priority_override(mac)
+        reported = set(priority.selected_rooms)
+        return sorted(
+            room for room in reported | set(override) if override.get(room, room in reported)
+        )
+
+    async def async_write_room_priority(
+        self, mac: str, priority: ResideoPriority, *, room_id: int, selected: bool
+    ) -> dict[str, Any]:
+        """Select or deselect one room, sending the full list from the shared overrides.
+
+        Sent as ``PickARoom`` with the hold status the thermostat reports. The switch refuses
+        anything but the one combination a thermostat has confirmed (see ``set_priority``).
+        """
+        return await self._async_write_with_override(
+            self.priority_override(mac),
+            room_id,
+            selected,
+            lambda _override: self.api.async_set_priority(
+                mac,
+                PRIORITY_PICK_A_ROOM,
+                self.selected_rooms(mac, priority),
+                status=priority.priority_status,
             ),
         )
 
