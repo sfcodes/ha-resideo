@@ -127,6 +127,16 @@ class ResideoThermostat(ResideoBaseObject):
     def outdoor_humidity(self) -> int | None:
         return self.reported.get("DisplayedOutdoorHumidity")
 
+    @property
+    def humidifier_setpoint(self) -> int | None:
+        """% RH. Absent on a thermostat with no humidifier."""
+        return self.reported.get("HumidifierSetpoint")
+
+    @property
+    def dehumidifier_setpoint(self) -> int | None:
+        """% RH. Absent on a thermostat with no dehumidifier."""
+        return self.reported.get("DehumidifierSetpoint")
+
     # -- setpoints / fan / hold ----------------------------------------------
     @property
     def setpoint(self) -> dict[str, Any]:

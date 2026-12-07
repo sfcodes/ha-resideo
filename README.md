@@ -59,6 +59,7 @@ Entities only appear when your hardware actually supports them — no dead tiles
 | Emergency heat | `switch` | Shown only when the thermostat reports emergency-heat support |
 | Heat/Cool setpoint min & max | `number` | Guardrails for the setpoint range |
 | Freeze protection floor | `number` | A 35–45 °F "pipes shall not freeze" floor |
+| Humidifier / Dehumidifier setpoint | `number` | The humidity to work up or down to, in steps of 5%. Shown only when the thermostat reports them |
 
 <details>
 <summary>The nerd drawer: ~45 diagnostic entities, if you're into that</summary>

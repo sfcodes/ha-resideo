@@ -20,7 +20,7 @@ from homeassistant.components.number import (
     NumberEntityDescription,
     NumberMode,
 )
-from homeassistant.const import EntityCategory, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -45,9 +45,43 @@ class ResideoNumberEntityDescription(NumberEntityDescription):
     value_fn: Callable[[ResideoDeviceData], float | None]
     set_fn: Callable[[Resideo, str, float], Awaitable[Any]]
     exists_fn: Callable[[ResideoDeviceData], bool] = lambda _data: True
+    # ``(min, max)`` as the device reports it, for a range that isn't the same on every device.
+    range_fn: Callable[[ResideoDeviceData], tuple[float, float] | None] | None = None
 
 
 DEVICE_NUMBERS: tuple[ResideoNumberEntityDescription, ...] = (
+    # The cloud takes a humidity setpoint only in steps of 5 (``42`` -> 400). Shown when the
+    # thermostat reports a setpoint and its range.
+    ResideoNumberEntityDescription(
+        key="humidifier_setpoint",
+        translation_key="humidifier_setpoint",
+        device_class=NumberDeviceClass.HUMIDITY,
+        native_unit_of_measurement=PERCENTAGE,
+        native_step=5,
+        mode=NumberMode.SLIDER,
+        value_fn=lambda d: d.thermostat.humidifier_setpoint,
+        set_fn=lambda api, mac, v: api.async_set_humidifier_setpoint(mac, v),
+        range_fn=lambda d: d.configuration.humidifier_setpoint_range,
+        exists_fn=lambda d: (
+            d.configuration.humidifier_setpoint_range is not None
+            and d.thermostat.humidifier_setpoint is not None
+        ),
+    ),
+    ResideoNumberEntityDescription(
+        key="dehumidifier_setpoint",
+        translation_key="dehumidifier_setpoint",
+        device_class=NumberDeviceClass.HUMIDITY,
+        native_unit_of_measurement=PERCENTAGE,
+        native_step=5,
+        mode=NumberMode.SLIDER,
+        value_fn=lambda d: d.thermostat.dehumidifier_setpoint,
+        set_fn=lambda api, mac, v: api.async_set_dehumidifier_setpoint(mac, v),
+        range_fn=lambda d: d.configuration.dehumidifier_setpoint_range,
+        exists_fn=lambda d: (
+            d.configuration.dehumidifier_setpoint_range is not None
+            and d.thermostat.dehumidifier_setpoint is not None
+        ),
+    ),
     ResideoNumberEntityDescription(
         key="freeze_protection_low_limit",
         translation_key="freeze_protection_low_limit",
@@ -156,6 +190,11 @@ class ResideoNumber(OptimisticWriteMixin, ResideoEntity, NumberEntity):
         super().__init__(coordinator, mac)
         self.entity_description = description
         self._attr_unique_id = f"{mac}_{description.key}"
+        data = self._device_data
+        if description.range_fn is not None and data is not None:
+            limits = description.range_fn(data)
+            if limits is not None:
+                self._attr_native_min_value, self._attr_native_max_value = limits
 
     def _confirmed_values(self) -> dict[str, Any] | None:
         data = self._device_data

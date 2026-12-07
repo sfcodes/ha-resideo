@@ -64,6 +64,8 @@
     },
     "number": {
       "freeze_protection_low_limit": { "default": "mdi:snowflake-thermometer" },
+      "humidifier_setpoint": { "default": "mdi:air-humidifier" },
+      "dehumidifier_setpoint": { "default": "mdi:air-humidifier-off" },
       "heat_setpoint_min": { "default": "mdi:fire" },
       "heat_setpoint_max": { "default": "mdi:fire" },
       "cool_setpoint_min": { "default": "mdi:snowflake" },
