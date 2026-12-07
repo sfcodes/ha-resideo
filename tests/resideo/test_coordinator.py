@@ -222,7 +222,7 @@ async def test_all_devices_failing_marks_update_failed(
 async def test_remote_sensor_push_does_not_flap_thermostat(
     hass: HomeAssistant, init_integration, mock_api
 ) -> None:
-    """The cloud labels a remote sensor's push with the thermostat's ids. It must land on the
+    """With one remote the cloud labels its push with the thermostat's ids. It must land on the
     remote's entities — not flip the thermostat's occupancy or overwrite its climate reading."""
     tstat_occ = eid(hass, "binary_sensor", f"{MAC}_occupancy")
     climate = eid(hass, "climate", f"{MAC}_climate")

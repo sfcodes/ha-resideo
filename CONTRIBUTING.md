@@ -3,7 +3,8 @@
 Resideo publishes no documentation for the API behind this integration. Everything in the
 code was learned by recording what the cloud actually sends, and it keeps surprising:
 
-- A `Sensor` push is labelled with the ids of the accessory *before* the one it describes.
+- A `Sensor` push from a room sensor is labelled with the sensor's place among the room
+  sensors, and with the name and serial of whichever accessory happens to have that number.
 - `setPointCapabilities` with one field missing answers `202 Accepted` and changes nothing.
 - `freezeProtection` takes `41` and rejects `41.0`.
 - `systemSwitch` with an empty body switched a live thermostat off.
