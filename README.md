@@ -81,6 +81,7 @@ Vacation hold, Freeze protection, Away mode, and Commercial mode binary sensors.
 | Carbon dioxide, VOC | `sensor` | Air-quality sensor models only |
 | Motion, Occupancy | `binary_sensor` | |
 | Exclude motion / Exclude temperature | `switch` | Drop this room from occupancy/averaging |
+| Priority | `switch` | Whether this room is one the thermostat averages (room priority). The thermostat's own room has one too, which can be turned on here but not off yet. Works while the thermostat is in pick-a-room mode on a permanent hold |
 | Occupancy sensitivity | `select` | Takes effect at the sensor's next check-in (battery life comes first) |
 | Battery, Signal strength, Status | `sensor` | Diagnostic |
 
