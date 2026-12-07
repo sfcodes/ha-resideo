@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from .conftest import MAC, eid, setup_integration
+from custom_components.resideo.const import DOMAIN
+from tests.homes import load_home
+
+from .conftest import MAC, eid, home_api, setup_integration
 
 
 async def test_sensor_values(hass: HomeAssistant, init_integration) -> None:
@@ -84,3 +89,29 @@ async def test_diagnostic_sensors(hass: HomeAssistant, init_integration) -> None
     assert hass.states.get(eid(hass, "sensor", f"{MAC}_equipment_status")).state == "Cool"
     assert hass.states.get(eid(hass, "sensor", f"{MAC}_setpoint_status")).state == "PermanentHold"
     assert hass.states.get(eid(hass, "sensor", f"{MAC}_fault_count")).state == "0"
+
+
+async def test_duct_probes_appear_where_the_thermostat_reports_them(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """A home with probes on its equipment interface module, captured while cooling."""
+    api = home_api(load_home("elitepro-s1200-eim-redlink"))
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+
+    discharge = hass.states.get(eid(hass, "sensor", f"{mac}_discharge_air_temperature"))
+    assert float(discharge.state) == pytest.approx(48.1, abs=0.05)
+    assert discharge.attributes["unit_of_measurement"] == "°F"
+    air_return = hass.states.get(eid(hass, "sensor", f"{mac}_return_air_temperature"))
+    assert float(air_return.state) == pytest.approx(74.5, abs=0.05)
+
+
+async def test_no_duct_probes_no_duct_sensors(hass: HomeAssistant, mock_config_entry) -> None:
+    api = home_api(load_home("elitepro-s1200-redlink"))
+    await setup_integration(hass, mock_config_entry, api)
+
+    registry = er.async_get(hass)
+    for mac in api.macs:
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_indoor_temperature")
+        assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_discharge_air_temperature")
+        assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_return_air_temperature")
