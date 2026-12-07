@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
 from custom_components.resideo.aioresideo import (
     ResideoRooms,
     ResideoThermostat,
@@ -15,6 +17,7 @@ from custom_components.resideo.aioresideo import (
     parse_event,
 )
 from custom_components.resideo.aioresideo.objects.events import ResideoLiveFeed
+from tests.homes import captured_pushes, load_home
 
 
 def _feed(loader, name: str) -> ResideoLiveFeed:
@@ -132,12 +135,12 @@ def _with_second_remote(rooms: dict) -> dict:
     return two
 
 
-def test_sensor_pushes_are_off_by_one_with_two_remotes(
+def test_sensor_pushes_count_the_remotes_with_two_remotes(
     device_shadow, rooms, fixture_loader
 ) -> None:
-    """With two remotes the cloud's off-by-one becomes visible: the second remote's payload
-    arrives under the FIRST remote's header (its room, id, type and real serial). Route each
-    payload to the accessory after the header's; the header's own slot must not be touched."""
+    """With two remotes the cloud's mislabelling becomes visible: the second remote's payload
+    arrives under the FIRST remote's header (its room, id, type and real serial). The header's
+    id counts the remotes from zero, so route by that; the header's own slot must not be touched."""
     two = _with_second_remote(rooms)
     # header = first remote (acc 1, "RL"/"IS" type, its serial) ; payload = second remote's reading
     second_remote_push = ResideoLiveFeed(
@@ -171,23 +174,70 @@ def test_sensor_pushes_are_off_by_one_with_two_remotes(
 def test_sensor_remote_push_is_dropped_when_unattributable(
     device_shadow, rooms, fixture_loader
 ) -> None:
-    """A remote payload whose header has no remote successor can't be attributed — drop it
+    """A remote payload whose header counts past the last remote can't be attributed — drop it
     rather than guess (or dump it into the thermostat's slot)."""
     feed = _feed(fixture_loader, "live_sensor_remote.json")
-    # no remotes at all -> header acc 0 has no successor
+    # no remotes at all -> header 0 counts past the end
     none = copy.deepcopy(rooms)
     del none["Rooms"][1]
     _s, r1 = apply_live_feed(device_shadow, none, feed)
     assert r1 == none
-    # header names the LAST accessory -> no successor
+    # two remotes, header 2 -> there is no third
     two = _with_second_remote(rooms)
     last = ResideoLiveFeed("AABBCCDDEEFF", "Sensor", {**feed.value, "AccessoryId": 2}, None)
     _s, r2 = apply_live_feed(device_shadow, two, last)
     assert r2 == two
-    # header names an accessory we don't know -> dropped
+    # far past the end -> dropped
     ghost = ResideoLiveFeed("AABBCCDDEEFF", "Sensor", {**feed.value, "AccessoryId": 9}, None)
     _s, r3 = apply_live_feed(device_shadow, two, ghost)
     assert r3 == two
+
+
+@pytest.mark.parametrize(
+    ("home", "headers", "offset"),
+    [
+        ("elitepro-s1200-redlink", {0, 1}, 1),  # thermostat 0, remotes 1 and 2
+        ("elitepro-s1200-eim-redlink", {0, 7, 9}, 2),  # thermostat 0, module 1, remotes 2..12
+    ],
+)
+def test_remote_sensor_pushes_count_the_remotes(home: str, headers: set[int], offset: int) -> None:
+    """The header counts the remotes, with or without a module between them and the thermostat.
+
+    Each captured reading says whose it is: exactly one remote in the home's rooms snapshot
+    reports that temperature and humidity. With a module it is neither the accessory the
+    header names nor the one after it (issue #14).
+    """
+    device = load_home(home)["data"]["devices"][0]
+    rooms = device["rooms"]
+    remotes = {acc.accessory_id: acc for _room, acc in ResideoRooms(rooms).air_sensor_accessories()}
+    pushes = [
+        value
+        for name, value in captured_pushes(device)
+        if name == "Sensor" and "BatteryStatus" in value["AccessoryValue"]
+    ]
+    assert {push["AccessoryId"] for push in pushes} == headers
+
+    for push in pushes:
+        reading = push["AccessoryValue"]
+        (owner,) = (
+            accessory_id
+            for accessory_id, acc in remotes.items()
+            if (acc.indoor_temperature, acc.indoor_humidity)
+            == (reading["IndoorTemperature"], reading["IndoorHumidity"])
+        )
+        assert owner == push["AccessoryId"] + offset
+
+        marked = {**push, "AccessoryValue": {**reading, "IndoorTemperature": 1}}
+        _s, merged = apply_live_feed(
+            device["shadow"], rooms, ResideoLiveFeed("AABBCCDDEEFF", "Sensor", marked, None)
+        )
+        moved = {
+            acc.accessory_id
+            for room in ResideoRooms(merged).rooms
+            for acc in room.accessories
+            if acc.indoor_temperature == 1
+        }
+        assert moved == {owner}
 
 
 def test_co2_first_time_via_push(device_shadow, rooms, fixture_loader) -> None:

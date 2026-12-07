@@ -417,7 +417,7 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         if not isinstance(event, ResideoLiveFeed):
             return
         # The raw push is the evidence in most bug reports (the cloud's shapes are reverse-
-        # engineered — e.g. every Sensor push is labelled with the thermostat's ids), so it is
+        # engineered — e.g. a Sensor push's header does not name the sensor it is from), so it is
         # both sampled for diagnostics and logged, merged or not.
         self.capture.record_push(event)
         if not self.data:

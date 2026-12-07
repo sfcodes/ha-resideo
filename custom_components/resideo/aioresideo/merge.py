@@ -8,8 +8,8 @@ in the push are written (**no-clobber**). See ``resideo-api-spec.md`` §9.
 Merged value-types are exactly :data:`LIVE_FEED_MERGED_PROPERTIES`: ``Setpoint``, ``OperationStatus``,
 ``SystemSwitch``, ``FanSwitch``, ``Sensor``, ``Rooms``, and the
 ``Displayed{Indoor,Outdoor}{Temperature,Humidity}`` family. ``Sensor`` needs special care: the
-cloud labels each push with the identity of the *previous* accessory (see
-:func:`_sensor_push_target`), so its header is decoded, not trusted. Every *other* LiveFeed type
+cloud labels a room sensor's push with that sensor's place among the room sensors, not with
+its own identity (see :func:`_sensor_push_target`), so its header is decoded, not trusted. Every *other* LiveFeed type
 (``Schedule*``, ``DrEventStatus``, ``DuctTemperature``, ``Groups``, ...) carries values we don't map
 here — the coordinator re-reads REST (resync) when one arrives rather than guessing its shape — and
 settings (Feels Like, Adaptive Recovery, ...) don't push values at all (they ride ``ChangeRequest``).
@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from functools import partial
-from itertools import pairwise
 from typing import Any
 
 from .objects.events import ResideoLiveFeed
@@ -132,24 +131,33 @@ def _accessory_type(acc: dict[str, Any]) -> str | None:
 def _sensor_push_target(rooms: dict[str, Any], value: dict[str, Any]) -> dict[str, Any] | None:
     """Resolve which cached accessory a ``Sensor`` push's ``AccessoryValue`` belongs to.
 
-    The cloud's ``Sensor`` notifications are **off by one**: each push's header (``RoomId`` /
-    ``AccessoryId`` / ``AccessoryAttribute`` — type, name, serial) describes the accessory *before*
-    the one whose ``AccessoryValue`` it carries. Verified live against REST with two remotes::
+    The header of a ``Sensor`` push (``RoomId`` / ``AccessoryId`` / ``AccessoryAttribute`` — type,
+    name, serial) does not describe the accessory whose ``AccessoryValue`` it carries. For a room
+    sensor's reading, the header's ``AccessoryId`` counts the room sensors from zero, and the rest
+    of the header is whatever accessory happens to have that id::
 
-        header acc 0 (thermostat) + thermostat payload (CO2/VOC)  -> acc 0, the thermostat itself
-        header acc 0 (thermostat) + remote payload (BatteryStatus) -> acc 1, the first remote
-        header acc 1 (first remote, its real serial)               -> acc 2, the second remote
+        accessories             thermostat 0, remotes 1 and 2   thermostat 0, module 1, remotes 2..12
+        header acc 0 + remote   -> acc 1, the first remote      -> acc 2, the first remote
+        header acc 1 + remote   -> acc 2, the second remote     (not captured)
+        header acc 7 + remote                                   -> acc 9, the eighth remote
+        header acc 9 + remote                                   -> acc 11, the tenth remote
 
-    With a single remote this is indistinguishable from "every push is labelled as the
-    thermostat" (captured 9/9 in 2026-06 and again 2026-08-20). Trusting the header merged the
-    remote's reading — and its ``OccupancyDet`` — into the thermostat's slot, so the thermostat's
-    values and occupancy flapped with every burst, while the remote never received a push at all.
+    Without an equipment interface module that reads as "one accessory late", which is what this
+    did until a home with a module showed the difference (``tests/homes/elitepro-s1200-eim-redlink``
+    next to ``tests/homes/elitepro-s1200-redlink``:
+    each captured reading equals the snapshot of the remote at the header's index, not of the
+    accessory the header names). One late put every reading in the room before its own, dropped
+    the first remote's and left the last remote without pushes (issue #14). Trusting the header outright is worse: with one
+    remote every push is labelled as the thermostat (captured 9/9 in 2026-06 and again
+    2026-08-20), so the remote's reading and its ``OccupancyDet`` flapped the thermostat's.
 
     Routing: a payload without ``BatteryStatus`` is the wall-powered thermostat's (only the
-    battery remotes carry one); a remote payload belongs to the accessory *after* the header's in
-    ``AccessoryId`` order. The target's cached ``Type`` must agree with the payload shape — if the
-    header is unknown, has no successor, or the successor isn't a remote, the push is dropped
-    rather than guessed (the REST resync covers it).
+    battery remotes carry one); a remote payload belongs to the room sensor at the header's
+    ``AccessoryId``, counting the sensors in ``AccessoryId`` order. A header past the last sensor
+    is dropped rather than guessed (the REST resync covers it).
+
+    In every home seen so far the sensors' ``AccessoryId`` and room ids rise together without
+    gaps, so "the room's id less one" would fit the same pushes. A home with a gap would tell.
     """
     push_av = value.get("AccessoryValue")
     if not isinstance(push_av, dict):
@@ -166,10 +174,10 @@ def _sensor_push_target(rooms: dict[str, Any], value: dict[str, Any]) -> dict[st
     if "BatteryStatus" not in push_av:
         thermostats = [acc for acc in accessories if _accessory_type(acc) == "Thermostat"]
         return thermostats[0] if len(thermostats) == 1 else None
+    remotes = [acc for acc in accessories if _accessory_type(acc) == "IndoorAirSensor"]
     header_id = value.get("AccessoryId")
-    for header, successor in pairwise(accessories):
-        if header["AccessoryId"] == header_id:
-            return successor if _accessory_type(successor) == "IndoorAirSensor" else None
+    if type(header_id) is int and 0 <= header_id < len(remotes):
+        return remotes[header_id]
     return None
 
 
@@ -184,7 +192,7 @@ def _apply_sensor(shadow: dict[str, Any], rooms: dict[str, Any], value: dict[str
     acc = _sensor_push_target(rooms, value)
     if acc is None:
         return
-    # AccessoryValue.Id is off by one like the header — never stamp it onto the target.
+    # AccessoryValue.Id repeats the header's AccessoryId — never stamp it onto the target.
     push_av = {k: v for k, v in value["AccessoryValue"].items() if k != "Id"}
     acc["AccessoryValue"] = _deep_merge_value(acc.get("AccessoryValue") or {}, push_av)
 
