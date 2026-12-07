@@ -26,6 +26,7 @@ from custom_components.resideo.aioresideo.exceptions import (
     ResideoConnectionError,
     ResideoUnavailableError,
 )
+from tests.homes import load_home
 
 MAC = "AABBCCDDEEFF"
 # Reads of the shadow/configuration use v2 (the {DeviceId, Reported, Desired} wrapper); /priority,
@@ -126,6 +127,33 @@ async def test_command_callback_gets_a_refused_write_and_the_error_still_raises(
     assert isinstance(command.error, ResideoApiError)
     assert command.error.status == 400
     assert command.error.body == {"error": "bad value"}
+
+
+async def test_humidity_setpoints_send_the_bodies_a_device_confirmed(session) -> None:
+    """The bodies are the ones a home's thermostat accepted and confirmed."""
+    device = load_home("elitepro-s1200-eim-redlink")["data"]["devices"][0]
+    confirmed = {
+        write["command"]: write["body"]
+        for write in device["writes"]
+        if (write.get("confirmation") or {}).get("success")
+    }
+    seen: list[ResideoCommand] = []
+    client = _fresh_client(session, command_cb=seen.append)
+
+    with aioresponses() as m:
+        m.put(f"{DEVICE_URL_V1}/humidifier/setpoint", status=202, payload={"TransactionId": "t1"})
+        m.put(f"{DEVICE_URL_V1}/dehumidifier/setpoint", status=202, payload={"TransactionId": "t2"})
+        await client.set_humidifier_setpoint(
+            MAC, confirmed["humidifier/setpoint"]["SetPointValue"]
+        )
+        await client.set_dehumidifier_setpoint(
+            MAC, confirmed["dehumidifier/setpoint"]["SetPointValue"]
+        )
+
+    assert [(command.command, command.body) for command in seen] == [
+        ("humidifier/setpoint", confirmed["humidifier/setpoint"]),
+        ("dehumidifier/setpoint", confirmed["dehumidifier/setpoint"]),
+    ]
 
 
 async def test_401_refreshes_and_retries_once(session) -> None:

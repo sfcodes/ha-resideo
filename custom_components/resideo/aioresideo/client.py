@@ -416,6 +416,32 @@ class ResideoClient:
             mac, "freezeProtection", {"LowLimitDegrees": int(round(low_limit_degrees))}
         )
 
+    async def set_humidifier_setpoint(self, mac: str, percent: float) -> dict[str, Any]:
+        """Set the humidity the humidifier works up to (% RH).
+
+        Accepted and confirmed (``changeHumiditySetpoint``) on an ElitePRO S1200 with a
+        humidifier on its equipment interface module
+        (``tests/homes/elitepro-s1200-eim-redlink``). That home's one snapshot reads the last
+        value written in ``Reported.HumidifierSetpoint``. It has no reading from before the
+        writes, so it does not show the reading move.
+
+        ⚠️ ``SetPointValue`` must be a multiple of 5 — ``42`` returns ``400``.
+        """
+        return await self._command(
+            mac, "humidifier/setpoint", {"SetPointValue": int(round(percent))}
+        )
+
+    async def set_dehumidifier_setpoint(self, mac: str, percent: float) -> dict[str, Any]:
+        """Set the humidity the dehumidifier works down to (% RH).
+
+        Accepted and confirmed (``changeDehumiditySetpoint``) in the same home as
+        :meth:`set_humidifier_setpoint`, with the same limit on what its snapshot shows.
+        Only multiples of 5 were sent; the humidifier's rule is assumed to hold here too.
+        """
+        return await self._command(
+            mac, "dehumidifier/setpoint", {"SetPointValue": int(round(percent))}
+        )
+
     async def set_setpoint_capabilities(
         self,
         mac: str,

@@ -104,6 +104,26 @@ class ResideoConfiguration(ResideoBaseObject):
     def freeze_protection_low_limit(self) -> int | None:
         return self._freeze.get("LowLimitDegrees")
 
+    # -- humidifier / dehumidifier --------------------------------------------
+    @property
+    def humidifier_setpoint_range(self) -> tuple[int, int] | None:
+        """``(min, max)`` % RH the humidifier can be set to, or ``None`` when not reported."""
+        return self._humidity_range("Humidification")
+
+    @property
+    def dehumidifier_setpoint_range(self) -> tuple[int, int] | None:
+        """``(min, max)`` % RH the dehumidifier can be set to, or ``None`` when not reported."""
+        return self._humidity_range("Dehumidification")
+
+    def _humidity_range(self, prefix: str) -> tuple[int, int] | None:
+        # ``HumidifierEnabled`` / ``DehumidifierEnabled`` sit next to these and have only been
+        # seen ``True``; a thermostat without the equipment reports none of the keys.
+        low = self.reported.get(f"{prefix}MinimumSetpoint")
+        high = self.reported.get(f"{prefix}MaximumSetpoint")
+        if low is None or high is None:
+            return None
+        return low, high
+
     # -- misc flags / display -------------------------------------------------
     @property
     def commercial_configuration(self) -> bool:

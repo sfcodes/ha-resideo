@@ -8,8 +8,9 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.resideo.const import DOMAIN
+from tests.homes import load_home
 
-from .conftest import MAC, eid, setup_integration
+from .conftest import MAC, eid, home_api, setup_integration
 
 
 async def test_setpoint_limit_entities_exist_freeze_absent(
@@ -115,3 +116,42 @@ async def test_freeze_protection_write(
         "number", "set_value", {"entity_id": number_id, "value": 42}, blocking=True
     )
     mock_api.async_set_freeze_protection.assert_awaited_once_with(MAC, 42.0)
+
+
+async def test_humidity_setpoints_take_their_range_from_the_thermostat(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """A home with a humidifier and a dehumidifier: each gets the range its thermostat reports."""
+    api = home_api(load_home("elitepro-s1200-eim-redlink"))
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+
+    humidifier = hass.states.get(eid(hass, "number", f"{mac}_humidifier_setpoint"))
+    assert float(humidifier.state) == 40
+    assert (humidifier.attributes["min"], humidifier.attributes["max"]) == (0, 90)
+    assert humidifier.attributes["step"] == 5  # the cloud refuses anything between
+    dehumidifier = hass.states.get(eid(hass, "number", f"{mac}_dehumidifier_setpoint"))
+    assert float(dehumidifier.state) == 60
+    assert (dehumidifier.attributes["min"], dehumidifier.attributes["max"]) == (10, 100)
+
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": humidifier.entity_id, "value": 45}, blocking=True
+    )
+    api.async_set_humidifier_setpoint.assert_awaited_once_with(mac, 45.0)
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": dehumidifier.entity_id, "value": 55}, blocking=True
+    )
+    api.async_set_dehumidifier_setpoint.assert_awaited_once_with(mac, 55.0)
+
+
+async def test_no_humidity_setpoints_without_the_equipment(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    api = home_api(load_home("elitepro-s1200-redlink"))
+    await setup_integration(hass, mock_config_entry, api)
+
+    registry = er.async_get(hass)
+    for mac in api.macs:
+        assert registry.async_get_entity_id("number", DOMAIN, f"{mac}_heat_setpoint_min")
+        assert not registry.async_get_entity_id("number", DOMAIN, f"{mac}_humidifier_setpoint")
+        assert not registry.async_get_entity_id("number", DOMAIN, f"{mac}_dehumidifier_setpoint")
