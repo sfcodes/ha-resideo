@@ -284,6 +284,17 @@ class ResideoThermostat(ResideoBaseObject):
         """HeatAndCoolDemand.Mode (the mode the equipment is actively demanding)."""
         return self._r("HeatAndCoolDemand", "Mode")
 
+    # -- duct probes (on an equipment interface module) ------------------------
+    @property
+    def discharge_air_temperature(self) -> float | None:
+        """Air leaving the equipment, °F. Absent when no ``DuctTemperature`` is reported."""
+        return self._as_float(self._r("DuctTemperature", "DischargeTemperature"))
+
+    @property
+    def return_air_temperature(self) -> float | None:
+        """Air coming back to the equipment, °F. Absent when no ``DuctTemperature`` is reported."""
+        return self._as_float(self._r("DuctTemperature", "ReturnTemperature"))
+
     # -- demand response (utility events) -------------------------------------
     @property
     def demand_response_state(self) -> str | None:

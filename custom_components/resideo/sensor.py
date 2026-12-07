@@ -99,6 +99,22 @@ DEVICE_SENSORS: tuple[ResideoSensorEntityDescription, ...] = (
         native_unit_fn=_outdoor_unit,
         value_fn=lambda d: d.thermostat.outdoor_temperature,
     ),
+    # Read at each resync only: a ``DuctTemperature`` push has not been captured, so it is not
+    # merged (see ``merge.py``).
+    ResideoSensorEntityDescription(
+        key="discharge_air_temperature", translation_key="discharge_air_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT, suggested_display_precision=1,
+        value_fn=lambda d: d.thermostat.discharge_air_temperature,
+        exists_fn=lambda d: d.thermostat.discharge_air_temperature is not None,
+    ),
+    ResideoSensorEntityDescription(
+        key="return_air_temperature", translation_key="return_air_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT, suggested_display_precision=1,
+        value_fn=lambda d: d.thermostat.return_air_temperature,
+        exists_fn=lambda d: d.thermostat.return_air_temperature is not None,
+    ),
     ResideoSensorEntityDescription(
         key="indoor_humidity", translation_key="indoor_humidity",
         device_class=SensorDeviceClass.HUMIDITY, native_unit_of_measurement=PERCENTAGE,
