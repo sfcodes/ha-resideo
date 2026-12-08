@@ -288,9 +288,9 @@ class _RoomPriority(OptimisticWriteMixin):
     """Whether one room is among those the thermostat averages (``SelectedRooms``).
 
     A thermostat has confirmed this command in one situation only: ``PickARoom`` on a permanent
-    hold, with its own room among those selected. The switch sends nothing outside it. In particular
-    it never sends a hold status of its own choosing to a thermostat that is following its
-    schedule, because nobody has recorded what that does to the schedule.
+    hold. The switch sends nothing outside it. In particular it never sends a hold status of its
+    own choosing to a thermostat that is following its schedule, because nobody has recorded
+    what that does to the schedule.
     """
 
     _room_id: int
@@ -342,20 +342,13 @@ class _RoomPriority(OptimisticWriteMixin):
                 f"permanent hold (it reports {other[0] or 'no hold status'}). Use the Resideo "
                 "Connect app for now."
             )
-        # Every list a thermostat has confirmed has the thermostat's own room in it, so no
-        # other list is sent. That also keeps the list from ever being empty.
-        data = self._device_data
-        own = {
-            room.id
-            for room in (data.rooms.rooms if data else [])
-            if any(accessory.is_thermostat for accessory in room.accessories)
-        }
+        # The thermostat's own room can be left out: an S1200 reported ``SelectedRooms`` without
+        # it after the app deselected it (2026-12-07). No thermostat has reported an empty list.
         selected = set(self.coordinator.selected_rooms(self._mac, priority))
         selected = selected | {self._room_id} if on else selected - {self._room_id}
-        if not own or not own <= selected:
+        if not selected:
             raise ServiceValidationError(
-                "The thermostat's own room has to be among the selected rooms for a change "
-                "from Home Assistant. Use the Resideo Connect app for now."
+                "At least one room has to stay selected. Select another room first."
             )
         try:
             await self.coordinator.async_write_room_priority(

@@ -209,21 +209,13 @@ async def test_room_priority_sends_nothing_no_thermostat_has_confirmed(
     api.async_set_priority.assert_not_awaited()
 
 
-async def test_room_priority_needs_pick_a_room_and_the_thermostats_own_room(
-    hass: HomeAssistant, mock_config_entry
-) -> None:
-    """What the thermostat reports changes after setup; nothing is sent on either change."""
+async def test_room_priority_needs_pick_a_room(hass: HomeAssistant, mock_config_entry) -> None:
+    """What the thermostat reports changes after setup; nothing is sent without a mode."""
     api = home_api(load_home("elitepro-s1200-eim-redlink"))
     await setup_integration(hass, mock_config_entry, api)
     (mac,) = api.macs
     room_2 = eid(hass, "switch", f"{mac}_room2_acc3_room_priority")
     reported = mock_config_entry.runtime_data.data[mac].priority.attributes["Priority"]
-
-    # Its own room deselected in the app: no list from here would have it, except by adding it.
-    reported["SelectedRooms"].remove(0)
-    with pytest.raises(ServiceValidationError, match="thermostat's own room"):
-        await hass.services.async_call("switch", "turn_on", {"entity_id": room_2}, blocking=True)
-    reported["SelectedRooms"].insert(0, 0)
 
     del reported["PriorityType"]  # no capture reports a mode other than PickARoom
     with pytest.raises(ServiceValidationError, match="PickARoom mode"):
@@ -247,9 +239,12 @@ async def test_no_room_priority_switches_without_a_reported_mode(
     assert not registry.async_get_entity_id("switch", DOMAIN, f"{mac}_room0_room_priority")
 
 
-async def test_the_thermostats_own_room_stays_selected(
+async def test_the_thermostats_own_room_can_be_deselected_but_not_the_last_room(
     hass: HomeAssistant, mock_config_entry
 ) -> None:
+    """The app deselected the thermostat's own room on this installation (2026-12-07) and the
+    thermostat reported the two rooms left. That download is not filed as a home yet, so the
+    list here comes from the switches."""
     api = home_api(load_home("elitepro-s1200-redlink"))
     await setup_integration(hass, mock_config_entry, api)
     with_sensors, alone = api.macs
@@ -259,13 +254,13 @@ async def test_the_thermostats_own_room_stays_selected(
     ]
     assert [hass.states.get(room).state for room in rooms] == ["on", "on", "on"]
 
-    # The thermostat's own room is in every list a thermostat has confirmed: it stays.
-    with pytest.raises(ServiceValidationError, match="thermostat's own room"):
-        await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[0]}, blocking=True)
+    await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[0]}, blocking=True)
     await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[1]}, blocking=True)
-    await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[2]}, blocking=True)
+    # No thermostat has reported an empty list: the last room stays.
+    with pytest.raises(ServiceValidationError, match="At least one room"):
+        await hass.services.async_call("switch", "turn_off", {"entity_id": rooms[2]}, blocking=True)
 
-    assert [call.args[2] for call in api.async_set_priority.await_args_list] == [[0, 2], [0]]
+    assert [call.args[2] for call in api.async_set_priority.await_args_list] == [[1, 2], [2]]
     # A thermostat with no room sensor has nothing to pick between.
     registry = er.async_get(hass)
     assert not registry.async_get_entity_id("switch", DOMAIN, f"{alone}_room0_room_priority")
