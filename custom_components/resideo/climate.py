@@ -367,14 +367,27 @@ class ResideoClimate(OptimisticWriteMixin, ResideoEntity, ClimateEntity):
             return SETPOINT_TEMPORARY_HOLD
         return SETPOINT_PERMANENT_HOLD
 
+    def _setpoint_to_send(self, value: float | None) -> float | None:
+        """Whole degrees on a °F faceplate.
+
+        A Jasper_T5 accepted 72.1 and pushed back 72 (jasper-t5-x2), so sending the fraction
+        only left the optimistic state briefly showing a setpoint the device never held. No
+        capture shows what a °C faceplate keeps, so its values pass through unchanged.
+        """
+        config = self.configuration
+        if value is None or config is None or config.temperature_units != "F":
+            return value
+        return float(round(value))
+
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set a single target (Heat/Cool) or a heat/cool range (Auto)."""
         if self.hvac_mode == HVACMode.HEAT_COOL:
             await self._async_set_range(
-                kwargs.get(ATTR_TARGET_TEMP_LOW), kwargs.get(ATTR_TARGET_TEMP_HIGH)
+                self._setpoint_to_send(kwargs.get(ATTR_TARGET_TEMP_LOW)),
+                self._setpoint_to_send(kwargs.get(ATTR_TARGET_TEMP_HIGH)),
             )
             return
-        temperature = kwargs.get(ATTR_TEMPERATURE)
+        temperature = self._setpoint_to_send(kwargs.get(ATTR_TEMPERATURE))
         if temperature is None:
             return
         mode = self.hvac_mode
