@@ -1,0 +1,626 @@
+{
+  "home": {
+    "integration_version": "0.5.0",
+    "home_assistant_version": "2026.11.1",
+    "name": "jasper-t5-x2",
+    "hardware": "Two Wi-Fi thermostats the cloud lists as \"T5+ Smart Thermostat\" (model Jasper_T5), sold to the owner as T6 Pro; no accessories or room sensors"
+  },
+  "data": {
+    "account": {
+      "data": {
+        "id": "**REDACTED**",
+        "firstName": "**REDACTED**",
+        "lastName": "**REDACTED**",
+        "contactEmail": "**REDACTED**",
+        "primaryPhoneNumber": "**REDACTED**",
+        "countryCode": "US",
+        "locale": "en_US",
+        "consumerUsers": [
+          {
+            "id": "**REDACTED**",
+            "role": "OWNER",
+            "consumerAccount": {
+              "id": "**REDACTED**",
+              "consumerAccountClassification": "RESIDENTIAL",
+              "locations": [
+                {
+                  "id": "**REDACTED**",
+                  "name": "**REDACTED**",
+                  "consumerAccountId": "**REDACTED**",
+                  "address": "**REDACTED**",
+                  "geoCoordinate": "**REDACTED**",
+                  "consumerDevices": [
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "T5+ Smart Thermostat",
+                          "productCategories": [
+                            "AIR"
+                          ],
+                          "productFamily": "Thermostat",
+                          "productPlatform": "Jasper"
+                        },
+                        "globalDeviceType": "Jasper_T5"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    },
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "T5+ Smart Thermostat",
+                          "productCategories": [
+                            "AIR"
+                          ],
+                          "productFamily": "Thermostat",
+                          "productPlatform": "Jasper"
+                        },
+                        "globalDeviceType": "Jasper_T5"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    }
+                  ],
+                  "weatherLocationId": "**REDACTED**",
+                  "timeZone": "America/Chicago",
+                  "isConfirmed": false
+                }
+              ]
+            }
+          }
+        ],
+        "pendingServices": [],
+        "consentRequired": false
+      },
+      "errors": []
+    },
+    "account_devices": [
+      {
+        "model": "Jasper_T5",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      },
+      {
+        "model": "Jasper_T5",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      }
+    ],
+    "capture_since": "2026-12-14T11:57:43.011+00:00",
+    "devices": [
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DeviceName": "**REDACTED**",
+            "DataSyncInfo": {
+              "State": "Completed",
+              "TransactionId": "J-FyHZTLdnddhKqp"
+            },
+            "SystemSwitch": "Auto",
+            "HeatCoolMode": "Heat",
+            "Setpoint": {
+              "SetpointStatus": "HoldUntil",
+              "HeatSetpoint": 72.0,
+              "CoolSetpoint": 72.0,
+              "EndHeatSetpoint": 62.0,
+              "EndCoolSetpoint": 82.0,
+              "HoldUntil": "06:00:00",
+              "NextPeriodTime": "06:00:00"
+            },
+            "DisplayedIndoorTemperature": 72.0,
+            "DisplayedOutdoorTemperature": 35.8,
+            "DisplayedOutdoorHumidity": 97,
+            "FanSwitch": {
+              "Position": "Auto"
+            },
+            "FanReq": 0,
+            "OperationStatus": {
+              "Mode": "EquipmentOff",
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "HeatAndCoolDemand": {
+              "CurrentStage": 0,
+              "Demand": 0,
+              "Mode": "Heat",
+              "StagesOn": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+              ],
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "VacationHold": {
+              "Enabled": false
+            },
+            "VentilationTimer": 0,
+            "VentilationCoreTimer": 0,
+            "ActiveAdaptiveRecoveryMode": "AdaptiveIntelligentRecovery",
+            "IsAdaptiveRecoveryActive": false,
+            "ScheduleEnabled": true,
+            "Online": true,
+            "ThermostatFaults": [],
+            "BackLightState": "Active",
+            "CurrentSchedulePeriod": {
+              "Day": "Saturday",
+              "Period": "Sleep"
+            },
+            "ScheduleType": {
+              "ScheduleType": "Timed",
+              "ScheduleSubtype": "NA"
+            },
+            "DemandResponseState": {
+              "EventId": -1,
+              "AffectedDevices": [
+                "Hvac"
+              ],
+              "IsOptOutable": false,
+              "IsLocallyOptOutable": true,
+              "OptedOut": false,
+              "Phases": [],
+              "CurrentDrEventState": "NotStarted"
+            },
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-12-14T05:21:41.924+00:00",
+            "AirFilterReminders": {
+              "1": {
+                "RemainingDays": 0,
+                "IsAlertRaised": false
+              },
+              "2": {
+                "RemainingDays": 0,
+                "IsAlertRaised": false
+              }
+            },
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {},
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "FanSwitchCapabilities": {
+              "Positions": [
+                "On",
+                "Auto",
+                "Circulate"
+              ],
+              "MaxSpeed": 1
+            },
+            "SystemSwitchCapabilities": [
+              "EmergencyHeat",
+              "Heat",
+              "Off",
+              "Cool",
+              "Auto"
+            ],
+            "MinimumCoolSetpointAllowed": 68.0,
+            "MaximumCoolSetpointAllowed": 90.0,
+            "MinimumHeatSetpointAllowed": 50.0,
+            "MaximumHeatSetpointAllowed": 85.0,
+            "SetpointDeadband": 0.0,
+            "BackLightIntensity": 0,
+            "MaximumBackLightIntensity": 5,
+            "MinimumBackLightIntensity": 0,
+            "AllowedAdaptiveRecoveryModes": [
+              "None",
+              "AdaptiveIntelligentRecovery"
+            ],
+            "TemperatureUnits": "F",
+            "SupportedCapabilities": [
+              "BackLight",
+              "DehumidificationTimer",
+              "Fan",
+              "HumidificationTimer",
+              "AdaptiveIntellegentRecovery",
+              "VentilationTimer",
+              "TemperatureControl"
+            ],
+            "ScheduleCapabilities": {
+              "AvailableScheduleTypes": [
+                "None",
+                "Geofenced",
+                "GeofencedWithSleep",
+                "TimedNorthAmerica"
+              ],
+              "SchedulableFan": false,
+              "SchedulableSysSwitchOff": false
+            },
+            "AllowedTimeIncrements": 15,
+            "SystemConfiguration": {
+              "HeatingSystem": "CompressorHeat",
+              "HeatingStages": 2,
+              "CoolingSystem": "CompressorCool",
+              "CoolingStages": 1
+            },
+            "TemperatureUnitsWritable": false,
+            "Backlight": {
+              "Inactive": 0
+            },
+            "BacklightCapability": {
+              "Inactive": {
+                "Minimum": 0,
+                "Maximum": 5
+              }
+            }
+          },
+          "Desired": {}
+        },
+        "priority": {
+          "DeviceId": "**REDACTED**",
+          "PriorityStatus": "HoldUntil",
+          "HoldUntil": "06:00:00"
+        },
+        "pushes": {},
+        "writes": [],
+        "drift": {
+          "pushes_merged_since_read": 0,
+          "shadow": [],
+          "rooms": []
+        }
+      },
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DeviceName": "**REDACTED**",
+            "DataSyncInfo": {
+              "State": "Completed",
+              "TransactionId": "CFWKjkHfXrBCTcui"
+            },
+            "SystemSwitch": "Auto",
+            "HeatCoolMode": "Heat",
+            "Setpoint": {
+              "SetpointStatus": "PermanentHold",
+              "HeatSetpoint": 71.0,
+              "CoolSetpoint": 75.0
+            },
+            "DisplayedIndoorTemperature": 71.0,
+            "DisplayedOutdoorTemperature": 37.4,
+            "DisplayedOutdoorHumidity": 92,
+            "FanSwitch": {
+              "Position": "Auto"
+            },
+            "FanReq": 0,
+            "OperationStatus": {
+              "Mode": "EquipmentOff",
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "HeatAndCoolDemand": {
+              "CurrentStage": 0,
+              "Demand": 0,
+              "Mode": "Heat",
+              "StagesOn": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+              ],
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "VacationHold": {
+              "Enabled": false
+            },
+            "VentilationTimer": 0,
+            "VentilationCoreTimer": 0,
+            "ActiveAdaptiveRecoveryMode": "AdaptiveIntelligentRecovery",
+            "IsAdaptiveRecoveryActive": false,
+            "ScheduleEnabled": false,
+            "Online": true,
+            "ThermostatFaults": [],
+            "BackLightState": "Active",
+            "CurrentSchedulePeriod": {
+              "Day": "Saturday",
+              "Period": "Sleep"
+            },
+            "ScheduleType": {
+              "ScheduleType": "Timed",
+              "ScheduleSubtype": "NA"
+            },
+            "DemandResponseState": {
+              "EventId": -1,
+              "AffectedDevices": [
+                "Hvac"
+              ],
+              "IsOptOutable": false,
+              "IsLocallyOptOutable": true,
+              "OptedOut": false,
+              "Phases": [],
+              "CurrentDrEventState": "NotStarted"
+            },
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-12-14T06:07:15.730+00:00",
+            "AirFilterReminders": {
+              "1": {
+                "RemainingDays": 0,
+                "IsAlertRaised": false
+              },
+              "2": {
+                "RemainingDays": 0,
+                "IsAlertRaised": false
+              }
+            },
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {},
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "FanSwitchCapabilities": {
+              "Positions": [
+                "On",
+                "Auto",
+                "Circulate"
+              ],
+              "MaxSpeed": 1
+            },
+            "SystemSwitchCapabilities": [
+              "EmergencyHeat",
+              "Heat",
+              "Off",
+              "Cool",
+              "Auto"
+            ],
+            "MinimumCoolSetpointAllowed": 68.0,
+            "MaximumCoolSetpointAllowed": 90.0,
+            "MinimumHeatSetpointAllowed": 50.0,
+            "MaximumHeatSetpointAllowed": 85.0,
+            "SetpointDeadband": 0.0,
+            "BackLightIntensity": 0,
+            "MaximumBackLightIntensity": 5,
+            "MinimumBackLightIntensity": 0,
+            "AllowedAdaptiveRecoveryModes": [
+              "None",
+              "AdaptiveIntelligentRecovery"
+            ],
+            "TemperatureUnits": "F",
+            "SupportedCapabilities": [
+              "BackLight",
+              "DehumidificationTimer",
+              "Fan",
+              "HumidificationTimer",
+              "AdaptiveIntellegentRecovery",
+              "VentilationTimer",
+              "TemperatureControl"
+            ],
+            "ScheduleCapabilities": {
+              "AvailableScheduleTypes": [
+                "None",
+                "Geofenced",
+                "GeofencedWithSleep",
+                "TimedNorthAmerica"
+              ],
+              "SchedulableFan": false,
+              "SchedulableSysSwitchOff": false
+            },
+            "AllowedTimeIncrements": 15,
+            "SystemConfiguration": {
+              "HeatingSystem": "CompressorHeat",
+              "HeatingStages": 2,
+              "CoolingSystem": "CompressorCool",
+              "CoolingStages": 1
+            },
+            "TemperatureUnitsWritable": false,
+            "Backlight": {
+              "Inactive": 0
+            },
+            "BacklightCapability": {
+              "Inactive": {
+                "Minimum": 0,
+                "Maximum": 5
+              }
+            }
+          },
+          "Desired": {}
+        },
+        "priority": {
+          "DeviceId": "**REDACTED**",
+          "PriorityStatus": "PermanentHold"
+        },
+        "pushes": {
+          "OperationStatus": {
+            "merged_in_memory": true,
+            "count": 2,
+            "first_seen": "2026-12-14T11:58:26.325+00:00",
+            "last_seen": "2026-12-14T11:58:36.725+00:00",
+            "shapes": [
+              {
+                "count": 2,
+                "samples": [
+                  {
+                    "at": "2026-12-14T11:58:36.725+00:00",
+                    "value": {
+                      "curStg": 0,
+                      "Mode": "EquipmentOff",
+                      "Fan": false,
+                      "CircFan": false
+                    }
+                  },
+                  {
+                    "at": "2026-12-14T11:58:26.325+00:00",
+                    "value": {
+                      "curStg": 1,
+                      "Mode": "Heat",
+                      "Fan": true,
+                      "CircFan": false
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "Setpoint": {
+            "merged_in_memory": true,
+            "count": 2,
+            "first_seen": "2026-12-14T11:58:26.328+00:00",
+            "last_seen": "2026-12-14T11:58:36.730+00:00",
+            "shapes": [
+              {
+                "count": 2,
+                "samples": [
+                  {
+                    "at": "2026-12-14T11:58:36.730+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 71,
+                      "CoolSetpoint": 75,
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-14T11:58:26.328+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 72,
+                      "CoolSetpoint": 75,
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "at": "2026-12-14T11:58:23.052+00:00",
+            "command": "coolSetpoint",
+            "body": {
+              "SetpointStatus": "PermanentHold",
+              "SetpointValue": 75.0,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "EsD4-UF8K8KiGOfv"
+            },
+            "confirmation": {
+              "at": "2026-12-14T11:58:24.842+00:00",
+              "change": "changeSetpoint",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          },
+          {
+            "at": "2026-12-14T11:58:23.230+00:00",
+            "command": "heatSetpoint",
+            "body": {
+              "SetpointStatus": "PermanentHold",
+              "SetpointValue": 72.1,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "tGU_cGQaR2crkJGW"
+            },
+            "confirmation": {
+              "at": "2026-12-14T11:58:27.141+00:00",
+              "change": "changeSetpoint",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          },
+          {
+            "at": "2026-12-14T11:58:33.577+00:00",
+            "command": "coolSetpoint",
+            "body": {
+              "SetpointStatus": "PermanentHold",
+              "SetpointValue": 75.0,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "XqgHrYEdgUHZ4KIE"
+            },
+            "confirmation": {
+              "at": "2026-12-14T11:58:35.106+00:00",
+              "change": "changeSetpoint",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          },
+          {
+            "at": "2026-12-14T11:58:33.764+00:00",
+            "command": "heatSetpoint",
+            "body": {
+              "SetpointStatus": "PermanentHold",
+              "SetpointValue": 71.1,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "MH24dgmfcttSFn6F"
+            },
+            "confirmation": {
+              "at": "2026-12-14T11:58:37.450+00:00",
+              "change": "changeSetpoint",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          }
+        ],
+        "drift": {
+          "pushes_merged_since_read": 0,
+          "shadow": [],
+          "rooms": []
+        }
+      }
+    ]
+  }
+}
