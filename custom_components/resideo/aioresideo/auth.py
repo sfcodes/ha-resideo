@@ -281,6 +281,15 @@ class ResideoAuth:
                             status=r.status,
                         )
                     location = r.headers.get("Location", "")
+                # New Universal Login gates the first form behind reCAPTCHA; the classic
+                # /login page then redirects to an error page yet still sets `_csrf`, so
+                # without this check the flow fails at step 3 with "Invalid state".
+                if urlparse(location).path.startswith("/u/login"):
+                    raise ResideoAuthError(
+                        "step1 /authorize redirected to New Universal Login, which needs a CAPTCHA",
+                        step="authorize",
+                        code="invalid_captcha",
+                    )
                 auth0_state = parse_qs(urlparse(location).query).get("state", [None])[0]
                 if not auth0_state:
                     raise ResideoAuthError("step1 no `state` in redirect", step="authorize")
