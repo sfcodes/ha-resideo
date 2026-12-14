@@ -143,6 +143,12 @@ class ResideoClimate(OptimisticWriteMixin, ResideoEntity, ClimateEntity):
         super().__init__(coordinator, mac)
         self._attr_unique_id = f"{mac}_climate"
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The account location (the home) the thermostat is in, as named in the Resideo app."""
+        location = self.coordinator.location_names.get(self._mac)
+        return {"location": location} if location else None
+
     def _confirmed_values(self) -> dict[str, Any] | None:
         """Current device truth per optimistic facet (see ``OptimisticWriteMixin``)."""
         device = self.device

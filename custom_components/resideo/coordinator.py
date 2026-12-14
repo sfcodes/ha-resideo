@@ -102,6 +102,9 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         self.capture = capture
         self._macs: list[str] = []
         self._targets: list[ResideoLocation] = []
+        # The name of the account location (the home) each thermostat belongs to, read once at
+        # setup from the same account graph as the thermostats themselves.
+        self.location_names: dict[str, str | None] = {}
         # The account's country, read once at setup. It decides the unit of the outdoor
         # temperature, the one reading that isn't always °F (see ``outdoor_temperature_unit``).
         self.country_code: str | None = None
@@ -148,6 +151,7 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         self._targets = ResideoClient.iter_locations(accounts)
         self.country_code = ResideoClient.country_code(accounts)
         self._macs = [d.mac for d in devices if d.is_thermostat and d.mac]
+        self.location_names = {d.mac: d.location for d in devices if d.mac in self._macs}
         if not self._macs:
             # A stable account-level condition (e.g. only Lyric/LCC-platform devices, which
             # live on a system this API can't reach) -> fail setup rather than retry.
