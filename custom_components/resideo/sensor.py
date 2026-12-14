@@ -120,6 +120,7 @@ DEVICE_SENSORS: tuple[ResideoSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.HUMIDITY, native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda d: d.thermostat.indoor_humidity,
+        exists_fn=lambda d: d.thermostat.indoor_humidity is not None,
     ),
     ResideoSensorEntityDescription(
         key="outdoor_humidity", translation_key="outdoor_humidity",
