@@ -227,17 +227,21 @@ async def test_refresh_rate_limited_is_not_an_auth_error(session) -> None:
     assert "Global rate limit exceeded" in str(exc.value)
 
 
-async def test_refresh_rate_limited_waits_for_the_window_reset(session) -> None:
-    """Without Retry-After, the tenant window's reset time is when a retry can succeed."""
-    reset = int(time.time()) + 120
+async def test_refresh_rate_limited_ignores_the_window_reset(session) -> None:
+    """Resideo's tenant sends X-RateLimit-Reset as the second of the response itself (a 200
+    logged by the author's HA: Limit 300, Remaining 285, Reset equal to the response time).
+    Waiting until then would mean retrying at once, so it is not a retry time."""
+    headers = {
+        "X-RateLimit-Limit": "300",
+        "X-RateLimit-Remaining": "0",
+        "X-RateLimit-Reset": str(int(time.time())),
+    }
     with mocked() as m:
-        m.post(
-            OAUTH_TOKEN_URL, status=429, body=RATE_LIMITED, headers={"X-RateLimit-Reset": str(reset)}
-        )
+        m.post(OAUTH_TOKEN_URL, status=429, body=RATE_LIMITED, headers=headers)
         with pytest.raises(ResideoConnectionError) as exc:
             await ResideoAuth(session).refresh("rt")
 
-    assert 110 <= exc.value.retry_after <= 120
+    assert exc.value.retry_after is None  # the client waits REFRESH_RETRY_AFTER
 
 
 @pytest.mark.parametrize("status", [500, 502, 503])

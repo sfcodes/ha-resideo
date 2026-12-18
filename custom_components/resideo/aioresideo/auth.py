@@ -21,7 +21,6 @@ import html
 import json
 import re
 import secrets
-import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -66,17 +65,15 @@ _MAX_RETRY_AFTER = 3600.0
 def _retry_after(headers: Any) -> float | None:
     """Seconds to wait before retrying a rate-limited Auth0 call, or None if it didn't say.
 
-    Auth0's docs name ``X-RateLimit-Reset`` (Unix time) for the Authentication API's limits, and
-    ``Retry-After`` (seconds) for some endpoints and custom policies. Neither header has been
-    seen from Resideo's tenant; the 429 observed was logged without its headers.
+    Auth0's docs name ``Retry-After`` (seconds) for some endpoints and custom policies. It has
+    not been seen from Resideo's tenant; the 429 observed was logged without its headers.
+    ``X-RateLimit-Reset`` is not used: a refresh answered 200 with it equal to the second of
+    the response (Limit 300, Remaining 285), so it doesn't say when a refused call would pass.
     """
+    if (value := headers.get("Retry-After")) is None:
+        return None
     try:
-        if (value := headers.get("Retry-After")) is not None:
-            wait = float(value)
-        elif (value := headers.get("X-RateLimit-Reset")) is not None:
-            wait = float(value) - time.time()
-        else:
-            return None
+        wait = float(value)
     except ValueError:
         return None
     return min(max(wait, 0.0), _MAX_RETRY_AFTER)
