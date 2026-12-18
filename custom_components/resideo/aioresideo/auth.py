@@ -59,6 +59,26 @@ def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
+_MAX_RETRY_AFTER = 3600.0
+
+
+def _retry_after(headers: Any) -> float | None:
+    """Seconds to wait before retrying a rate-limited Auth0 call, or None if it didn't say.
+
+    Auth0's docs name ``Retry-After`` (seconds) for some endpoints and custom policies. It has
+    not been seen from Resideo's tenant; the 429 observed was logged without its headers.
+    ``X-RateLimit-Reset`` is not used: a refresh answered 200 with it equal to the second of
+    the response (Limit 300, Remaining 285), so it doesn't say when a refused call would pass.
+    """
+    if (value := headers.get("Retry-After")) is None:
+        return None
+    try:
+        wait = float(value)
+    except ValueError:
+        return None
+    return min(max(wait, 0.0), _MAX_RETRY_AFTER)
+
+
 def _auth0_error(body: str) -> tuple[str | None, str | None]:
     """Extract a normalized ``(code, description)`` from an Auth0 error response body.
 
@@ -419,6 +439,15 @@ class ResideoAuth:
                 if r.status != 200:
                     text = await r.text()
                     code, description = _auth0_error(text)
+                    if r.status == 429 or r.status >= 500:
+                        # Observed 2026-12-18: 429 "Global rate limit exceeded". Treated as an
+                        # auth failure it signed a working install out; the refresh token was
+                        # fine, and the install worked again after a restart.
+                        raise ResideoConnectionError(
+                            f"token refresh refused ({r.status})"
+                            f"{f': {description}' if description else ''}",
+                            retry_after=_retry_after(r.headers),
+                        )
                     if r.status == 401:
                         raise ResideoAuthError(
                             "Invalid or expired refresh token"

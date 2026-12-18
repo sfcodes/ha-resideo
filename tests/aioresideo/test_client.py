@@ -294,6 +294,58 @@ async def test_refresh_keeps_old_token_when_not_rotated_and_fires_callback(sessi
     assert updates and updates[0]["refresh_token"] == "rt"
 
 
+RATE_LIMITED = {"error": "access_denied", "error_description": "Global rate limit exceeded"}
+
+
+async def test_rate_limited_refresh_keeps_the_unexpired_token(session) -> None:
+    """The refresh runs 5 min before expiry; a 429 then costs nothing while the token lasts."""
+    client = ResideoClient(
+        session, refresh_token="rt", access_token="at", expires_at=time.time() + 120
+    )
+    with aioresponses() as m:
+        m.post(OAUTH_TOKEN_URL, status=429, payload=RATE_LIMITED)
+        assert await client.async_ensure_token() == "at"
+
+
+async def test_rate_limited_refresh_is_not_retried_before_retry_after(session) -> None:
+    """Every caller retrying a refused refresh at once is what keeps a rate limit going."""
+    client = ResideoClient(session, refresh_token="rt")
+    with aioresponses() as m:
+        m.post(OAUTH_TOKEN_URL, status=429, payload=RATE_LIMITED, headers={"Retry-After": "30"})
+        with pytest.raises(ResideoConnectionError):
+            await client.async_ensure_token()
+        with pytest.raises(ResideoConnectionError):
+            await client.async_ensure_token()
+        refreshes = sum(len(calls) for (method, _), calls in m.requests.items() if method == "POST")
+
+    assert refreshes == 1
+
+
+async def test_refresh_refused_without_retry_after_still_waits(session) -> None:
+    """No capture shows Auth0's headers on the observed 429, so their absence must not mean
+    a new refresh attempt on every request."""
+    client = ResideoClient(
+        session, refresh_token="rt", access_token="at", expires_at=time.time() + 120
+    )
+    with aioresponses() as m:
+        m.post(OAUTH_TOKEN_URL, status=429, payload=RATE_LIMITED)
+        assert await client.async_ensure_token() == "at"
+        assert await client.async_ensure_token() == "at"
+        refreshes = sum(len(calls) for (method, _), calls in m.requests.items() if method == "POST")
+
+    assert refreshes == 1
+
+
+async def test_rate_limited_refresh_is_retried_after_retry_after(session) -> None:
+    client = ResideoClient(session, refresh_token="rt")
+    with aioresponses() as m:
+        m.post(OAUTH_TOKEN_URL, status=429, payload=RATE_LIMITED, headers={"Retry-After": "0"})
+        m.post(OAUTH_TOKEN_URL, payload={"access_token": "new", "expires_in": 3600})
+        with pytest.raises(ResideoConnectionError):
+            await client.async_ensure_token()
+        assert await client.async_ensure_token() == "new"
+
+
 async def test_invalid_refresh_token_raises_auth_error(session) -> None:
     client = ResideoClient(session, refresh_token="rt")
     with aioresponses() as m:

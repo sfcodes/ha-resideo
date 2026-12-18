@@ -61,6 +61,7 @@ APP_USER_AGENT = "First Alert/2440 CFNetwork/3860.600.12 Darwin/25.5.0"
 
 REQUEST_TIMEOUT = 30  # seconds
 TOKEN_REFRESH_MARGIN = 300  # refresh when <5 min to access-token expiry
+REFRESH_RETRY_AFTER = 60  # sec before retrying a failed refresh, when Auth0 didn't say how long
 
 # --- real-time push (Azure SignalR; see resideo-api-spec.md §9) ---------------
 # Also moved with the API: was ds-notification-service.prod.titans.cloud/Hub/negotiate.
