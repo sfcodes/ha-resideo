@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from homeassistant.components.climate import (
     ATTR_HVAC_ACTION,
@@ -12,7 +15,11 @@ from homeassistant.components.climate import (
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
+from custom_components.resideo.climate import RESIDEO_STATUS_TO_PRESET
+
 from .conftest import MAC, advance_time, eid, setup_integration
+
+STRINGS = Path(__file__).parents[2] / "custom_components" / "resideo" / "strings.json"
 
 
 @pytest.fixture
@@ -221,3 +228,13 @@ async def test_emergency_heat_reads_as_heat(
     # ... and the emergency-heat switch carries the distinction.
     switch_id = eid(hass, "switch", f"{MAC}_emergency_heat")
     assert hass.states.get(switch_id).state == "on"
+
+
+def test_every_preset_has_a_name() -> None:
+    """An untranslated preset shows Home Assistant's generic name: "none" read as "None",
+    which looks like "no change" but cancels the hold and resumes the schedule."""
+    names = json.loads(STRINGS.read_text())["entity"]["climate"]["thermostat"][
+        "state_attributes"
+    ]["preset_mode"]["state"]
+    assert set(RESIDEO_STATUS_TO_PRESET.values()) <= set(names)
+    assert names["none"] == "Follow schedule"

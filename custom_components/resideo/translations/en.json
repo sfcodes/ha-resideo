@@ -218,6 +218,7 @@
         "state_attributes": {
           "preset_mode": {
             "state": {
+              "none": "Follow schedule",
               "permanent_hold": "Permanent hold",
               "temporary_hold": "Temporary hold",
               "hold_until": "Hold until",
