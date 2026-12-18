@@ -19,6 +19,7 @@ import base64
 import hashlib
 import html
 import json
+import logging
 import re
 import secrets
 from dataclasses import dataclass
@@ -53,6 +54,15 @@ ERROR_INVALID_CREDENTIALS = "invalid_credentials"
 
 # Auth0 spells "those credentials were rejected" differently per endpoint and flow.
 _CREDENTIAL_CODES = frozenset({"invalid_user_password", "invalid_grant", "invalid_credentials"})
+
+_LOGGER = logging.getLogger(__name__)
+
+_RATE_LIMIT_HEADERS = (
+    "Retry-After",
+    "X-RateLimit-Limit",
+    "X-RateLimit-Remaining",
+    "X-RateLimit-Reset",
+)
 
 
 def _b64url(raw: bytes) -> str:
@@ -416,6 +426,13 @@ class ResideoAuth:
                 },
                 headers={"Content-Type": "application/json", "User-Agent": WEB_USER_AGENT},
             ) as r:
+                # Refreshes are rate-limited by Auth0, so they are worth counting, with the
+                # headers its docs say carry the limit (none of them seen from this tenant).
+                _LOGGER.debug(
+                    "Token refresh -> HTTP %s, %s",
+                    r.status,
+                    {h: r.headers[h] for h in _RATE_LIMIT_HEADERS if h in r.headers},
+                )
                 if r.status != 200:
                     text = await r.text()
                     code, description = _auth0_error(text)
@@ -434,6 +451,14 @@ class ResideoAuth:
                         status=r.status,
                         code=code,
                     )
-                return await r.json(content_type=None)
+                tokens = await r.json(content_type=None)
+                # No capture shows the access token's lifetime or whether the refresh token
+                # rotates; this is how a debug log answers both. Never the tokens themselves.
+                _LOGGER.debug(
+                    "Token refresh: expires_in=%s, refresh token rotated: %s",
+                    tokens.get("expires_in"),
+                    bool(tokens.get("refresh_token")),
+                )
+                return tokens
         except (aiohttp.ClientError, TimeoutError) as err:
             raise ResideoConnectionError(f"token refresh transport error: {err}") from err
