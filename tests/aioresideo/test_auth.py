@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from urllib.parse import parse_qs, urlparse
 
@@ -222,6 +223,22 @@ async def test_refresh_returns_tokens(session) -> None:
     with mocked() as m:
         m.post(OAUTH_TOKEN_URL, status=200, payload=TOKENS)
         assert await ResideoAuth(session).refresh("rt") == TOKENS
+
+
+async def test_refresh_logs_the_token_lifetime_but_not_the_tokens(session, caplog) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.resideo.aioresideo.auth")
+    tokens = {"access_token": "secret-access", "refresh_token": "secret-refresh", "expires_in": 3600}
+    with mocked() as m:
+        m.post(
+            OAUTH_TOKEN_URL, status=200, payload=tokens, headers={"X-RateLimit-Remaining": "41"}
+        )
+        await ResideoAuth(session).refresh("secret-old")
+
+    assert "HTTP 200" in caplog.text
+    assert "'X-RateLimit-Remaining': '41'" in caplog.text
+    assert "expires_in=3600" in caplog.text
+    assert "rotated: True" in caplog.text
+    assert "secret" not in caplog.text
 
 
 async def test_transport_error_maps_to_connection_error(session) -> None:
