@@ -29,9 +29,13 @@ REDACTED = "**REDACTED**"
 async def test_diagnostics(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, init_integration, mock_api: AsyncMock
 ) -> None:
+    hass.config_entries.async_update_entry(
+        init_integration, data={**init_integration.data, "access_token": "a.b.c"}
+    )
     diag = await get_diagnostics_for_config_entry(hass, hass_client, init_integration)
 
     assert diag["entry"]["data"]["refresh_token"] == REDACTED
+    assert diag["entry"]["data"]["access_token"] == REDACTED
 
     # Regional metadata survives — it's what unit questions (issue #7) hinge on.
     account = diag["account"]["data"]
