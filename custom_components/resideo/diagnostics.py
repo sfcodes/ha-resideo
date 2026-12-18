@@ -19,11 +19,12 @@ from homeassistant.core import HomeAssistant
 
 from .aioresideo import ResideoAccountDevice, ResideoClient
 from .aioresideo.exceptions import ResideoError
-from .const import CONF_REFRESH_TOKEN
+from .const import CONF_ACCESS_TOKEN, CONF_REFRESH_TOKEN
 from .coordinator import ResideoConfigEntry, ResideoDataUpdateCoordinator
 
 # Secrets, hardware identifiers, and what the household typed in or had typed in for it.
 TO_REDACT = {
+    CONF_ACCESS_TOKEN,
     CONF_REFRESH_TOKEN,
     "DeviceId",
     "MacID",

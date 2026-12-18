@@ -336,7 +336,7 @@ async def test_token_rotation_persisted(
 
     from unittest.mock import patch
 
-    def _capture_resideo(session, *, refresh_token, token_updated_cb, command_cb):
+    def _capture_resideo(session, *, refresh_token, token_updated_cb, **kwargs):
         captured["cb"] = token_updated_cb
         return mock_api
 
@@ -345,7 +345,34 @@ async def test_token_rotation_persisted(
         assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
         await hass.async_block_till_done()
 
-        captured["cb"]({"refresh_token": "rotated", "access_token": "x"})
+        captured["cb"]({"refresh_token": "rotated", "access_token": "x", "expires_at": 1234.5})
         await hass.async_block_till_done()
 
     assert mock_config_entry.data["refresh_token"] == "rotated"
+    assert mock_config_entry.data["access_token"] == "x"
+    assert mock_config_entry.data["expires_at"] == 1234.5
+
+
+async def test_setup_reuses_the_stored_access_token(
+    hass: HomeAssistant, mock_config_entry, mock_api
+) -> None:
+    """A restart within the token's lifetime must not spend a refresh (Auth0 rate-limits them)."""
+    captured: dict = {}
+
+    from unittest.mock import patch
+
+    def _capture_resideo(session, **kwargs):
+        captured.update(kwargs)
+        return mock_api
+
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data={**mock_config_entry.data, "access_token": "stored", "expires_at": 1234.5},
+    )
+    with patch("custom_components.resideo.Resideo", side_effect=_capture_resideo):
+        assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert captured["access_token"] == "stored"
+    assert captured["expires_at"] == 1234.5

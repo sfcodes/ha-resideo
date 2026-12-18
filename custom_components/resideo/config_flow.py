@@ -329,6 +329,7 @@ class ResideoConfigFlow(ConfigFlow, domain=DOMAIN):
         else:
             _LOGGER.debug("Access token carried no decodable `sub`; skipping unique_id")
         if self.source == SOURCE_REAUTH:
+            # `data`, not `data_updates`: the stored access token belongs to the old login.
             reauth_entry = self._get_reauth_entry()
             if sub and reauth_entry.unique_id:
                 self._abort_if_unique_id_mismatch(reason="reauth_account_mismatch")
@@ -337,11 +338,11 @@ class ResideoConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(
                     reauth_entry,
                     unique_id=sub,
-                    data_updates={CONF_REFRESH_TOKEN: refresh_token},
+                    data={CONF_REFRESH_TOKEN: refresh_token},
                 )
             return self.async_update_reload_and_abort(
                 reauth_entry,
-                data_updates={CONF_REFRESH_TOKEN: refresh_token},
+                data={CONF_REFRESH_TOKEN: refresh_token},
             )
         if sub:
             self._abort_if_unique_id_configured()
