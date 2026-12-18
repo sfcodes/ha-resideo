@@ -21,6 +21,7 @@ import html
 import json
 import re
 import secrets
+import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -57,6 +58,28 @@ _CREDENTIAL_CODES = frozenset({"invalid_user_password", "invalid_grant", "invali
 
 def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+_MAX_RETRY_AFTER = 3600.0
+
+
+def _retry_after(headers: Any) -> float | None:
+    """Seconds to wait before retrying a rate-limited Auth0 call, or None if it didn't say.
+
+    Auth0's docs name ``X-RateLimit-Reset`` (Unix time) for the Authentication API's limits, and
+    ``Retry-After`` (seconds) for some endpoints and custom policies. Neither header has been
+    seen from Resideo's tenant; the 429 observed was logged without its headers.
+    """
+    try:
+        if (value := headers.get("Retry-After")) is not None:
+            wait = float(value)
+        elif (value := headers.get("X-RateLimit-Reset")) is not None:
+            wait = float(value) - time.time()
+        else:
+            return None
+    except ValueError:
+        return None
+    return min(max(wait, 0.0), _MAX_RETRY_AFTER)
 
 
 def _auth0_error(body: str) -> tuple[str | None, str | None]:
@@ -419,6 +442,15 @@ class ResideoAuth:
                 if r.status != 200:
                     text = await r.text()
                     code, description = _auth0_error(text)
+                    if r.status == 429 or r.status >= 500:
+                        # Observed 2026-12-18: 429 "Global rate limit exceeded". Treated as an
+                        # auth failure it signed a working install out; the refresh token was
+                        # fine, and the install worked again after a restart.
+                        raise ResideoConnectionError(
+                            f"token refresh refused ({r.status})"
+                            f"{f': {description}' if description else ''}",
+                            retry_after=_retry_after(r.headers),
+                        )
                     if r.status == 401:
                         raise ResideoAuthError(
                             "Invalid or expired refresh token"

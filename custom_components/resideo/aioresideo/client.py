@@ -30,6 +30,7 @@ from .const import (
     APP_USER_AGENT,
     DEFAULT_CHANNEL_ID,
     OCP_APIM_SUBSCRIPTION_KEY,
+    REFRESH_RETRY_AFTER,
     REQUEST_TIMEOUT,
     SETPOINT_PERMANENT_HOLD,
     SIGNALR_NEGOTIATE_URL,
@@ -93,6 +94,8 @@ class ResideoClient:
         # Single-flight guard: Auth0 rotates refresh tokens with reuse detection, so two
         # concurrent refreshes with the same token can revoke the whole grant family.
         self._refresh_lock = asyncio.Lock()
+        # time.time() before which a failed refresh is not retried.
+        self._refresh_not_before = 0.0
 
     @property
     def session(self) -> aiohttp.ClientSession:
@@ -141,7 +144,25 @@ class ResideoClient:
                 return self._access_token  # type: ignore[return-value]
             if not self._refresh_token:
                 raise ResideoAuthError("No refresh token available — re-authenticate")
-            new = await self._auth.refresh(self._refresh_token)
+            # The refresh runs TOKEN_REFRESH_MARGIN early; until the token actually expires,
+            # a failed refresh need not fail the request that needed it.
+            unexpired = bool(self._access_token) and self._expires_at > time.time()
+            wait = self._refresh_not_before - time.time()
+            if wait > 0:
+                # Every request retrying a refused refresh is what keeps a rate limit going.
+                if unexpired:
+                    return self._access_token  # type: ignore[return-value]
+                raise ResideoConnectionError(f"token refresh failed; retrying in {wait:.0f}s")
+            try:
+                new = await self._auth.refresh(self._refresh_token)
+            except ResideoConnectionError as err:
+                self._refresh_not_before = time.time() + (
+                    REFRESH_RETRY_AFTER if err.retry_after is None else err.retry_after
+                )
+                if unexpired:
+                    _LOGGER.warning("Token refresh failed, keeping the current token: %s", err)
+                    return self._access_token  # type: ignore[return-value]
+                raise
             self._apply_tokens(new)
             await self._fire_token_updated()
             if not self._access_token:

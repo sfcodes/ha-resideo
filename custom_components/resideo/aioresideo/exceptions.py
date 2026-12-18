@@ -32,7 +32,16 @@ class ResideoAuthError(ResideoError):
 
 
 class ResideoConnectionError(ResideoError):
-    """Network/transport error talking to api.ha.resideo.com (timeouts, DNS, TLS, ...)."""
+    """Network/transport error talking to api.ha.resideo.com (timeouts, DNS, TLS, ...).
+
+    Also a token refresh Auth0 refused for a reason that says nothing about the refresh token
+    (a rate limit, a server error): retrying later works, signing in again would not. When the
+    refusal said how long to wait, ``retry_after`` carries it in seconds.
+    """
+
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 class ResideoApiError(ResideoError):

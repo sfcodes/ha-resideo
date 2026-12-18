@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from urllib.parse import parse_qs, urlparse
 
 import aiohttp
@@ -201,6 +202,53 @@ async def test_refresh_401_parses_the_auth0_code(session) -> None:
     assert exc.value.step == "refresh"
     assert exc.value.status == 401
     assert exc.value.code == "invalid_credentials"
+
+
+# What Auth0 answered a refresh with on 2026-12-18, from the Home Assistant log of the install
+# it signed out. Its headers weren't logged.
+RATE_LIMITED = json.dumps(
+    {
+        "error": "access_denied",
+        "error_description": "Global rate limit exceeded",
+        "error_uri": "https://auth0.com/docs/policies/rate-limits-auth-api",
+    }
+)
+
+
+async def test_refresh_rate_limited_is_not_an_auth_error(session) -> None:
+    """A 429 says nothing about the refresh token, so it must not end in a reauth."""
+    with mocked() as m:
+        m.post(OAUTH_TOKEN_URL, status=429, body=RATE_LIMITED, headers={"Retry-After": "30"})
+        with pytest.raises(ResideoConnectionError) as exc:
+            await ResideoAuth(session).refresh("rt")
+
+    assert not isinstance(exc.value, ResideoAuthError)
+    assert exc.value.retry_after == 30
+    assert "Global rate limit exceeded" in str(exc.value)
+
+
+async def test_refresh_rate_limited_waits_for_the_window_reset(session) -> None:
+    """Without Retry-After, the tenant window's reset time is when a retry can succeed."""
+    reset = int(time.time()) + 120
+    with mocked() as m:
+        m.post(
+            OAUTH_TOKEN_URL, status=429, body=RATE_LIMITED, headers={"X-RateLimit-Reset": str(reset)}
+        )
+        with pytest.raises(ResideoConnectionError) as exc:
+            await ResideoAuth(session).refresh("rt")
+
+    assert 110 <= exc.value.retry_after <= 120
+
+
+@pytest.mark.parametrize("status", [500, 502, 503])
+async def test_refresh_server_error_is_not_an_auth_error(session, status: int) -> None:
+    with mocked() as m:
+        m.post(OAUTH_TOKEN_URL, status=status, body="<html>Bad Gateway</html>")
+        with pytest.raises(ResideoConnectionError) as exc:
+            await ResideoAuth(session).refresh("rt")
+
+    assert not isinstance(exc.value, ResideoAuthError)
+    assert exc.value.retry_after is None
 
 
 async def test_refresh_returns_tokens(session) -> None:
