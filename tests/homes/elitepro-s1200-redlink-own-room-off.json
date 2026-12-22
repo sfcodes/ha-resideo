@@ -1,0 +1,2190 @@
+{
+  "home": {
+    "integration_version": "0.5.0",
+    "home_assistant_version": "2026.11.1",
+    "name": "elitepro-s1200-redlink-own-room-off",
+    "hardware": "Two ElitePRO S1200 thermostats (Denali_S1200), one with two RedLINK indoor air sensors (model 4354); the thermostat's own room deselected from room priority in the app"
+  },
+  "data": {
+    "account": {
+      "data": {
+        "id": "**REDACTED**",
+        "firstName": "**REDACTED**",
+        "lastName": "**REDACTED**",
+        "contactEmail": "**REDACTED**",
+        "primaryPhoneNumber": "**REDACTED**",
+        "countryCode": "US",
+        "locale": "en_US",
+        "consumerUsers": [
+          {
+            "id": "**REDACTED**",
+            "role": "OWNER",
+            "consumerAccount": {
+              "id": "**REDACTED**",
+              "consumerAccountClassification": "RESIDENTIAL",
+              "locations": [
+                {
+                  "id": "**REDACTED**",
+                  "name": "**REDACTED**",
+                  "consumerAccountId": "**REDACTED**",
+                  "address": "**REDACTED**",
+                  "geoCoordinate": "**REDACTED**",
+                  "consumerDevices": [
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "ElitePro S1200 Thermostat",
+                          "productCategories": [
+                            "AIR"
+                          ],
+                          "productFamily": "Thermostat",
+                          "productPlatform": "Denali"
+                        },
+                        "globalDeviceType": "Denali_S1200"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    },
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "ElitePro S1200 Thermostat",
+                          "productCategories": [
+                            "AIR"
+                          ],
+                          "productFamily": "Thermostat",
+                          "productPlatform": "Denali"
+                        },
+                        "globalDeviceType": "Denali_S1200"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    }
+                  ],
+                  "weatherLocationId": "**REDACTED**",
+                  "timeZone": "America/New_York",
+                  "isConfirmed": false
+                }
+              ]
+            }
+          }
+        ],
+        "pendingServices": [],
+        "consentRequired": true
+      },
+      "errors": []
+    },
+    "account_devices": [
+      {
+        "model": "Denali_S1200",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      },
+      {
+        "model": "Denali_S1200",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      }
+    ],
+    "capture_since": "2026-12-07T17:23:30.086+00:00",
+    "devices": [
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DeviceName": "**REDACTED**",
+            "DataSyncInfo": {
+              "State": "Completed",
+              "TransactionId": "asFfNSe7cxcwvbgr"
+            },
+            "SystemSwitch": "Heat",
+            "HeatCoolMode": "Heat",
+            "Setpoint": {
+              "SetpointStatus": "PermanentHold",
+              "HeatSetpoint": 72.0,
+              "CoolSetpoint": 80.0,
+              "FanSwitch": {
+                "Position": "Auto"
+              }
+            },
+            "DisplayedIndoorTemperature": 72.0,
+            "DisplayedOutdoorTemperature": 54.0,
+            "DisplayedIndoorHumidity": 39,
+            "DisplayedOutdoorHumidity": 29,
+            "FanSwitch": {
+              "Position": "Auto"
+            },
+            "FanReq": 0,
+            "OperationStatus": {
+              "Mode": "EquipmentOff",
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "HeatAndCoolDemand": {
+              "CurrentStage": 0,
+              "Demand": 0,
+              "Mode": "Heat",
+              "StagesOn": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+              ],
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "VacationHold": {
+              "Enabled": false
+            },
+            "VentilationTimer": 0,
+            "FeelsLikeEnabled": true,
+            "ActiveAdaptiveRecoveryMode": "AdaptiveIntelligentRecovery",
+            "IsAdaptiveRecoveryActive": false,
+            "ScheduleEnabled": false,
+            "Online": true,
+            "ThermostatFaults": [],
+            "BackLightState": "Inactive",
+            "CurrentSchedulePeriod": {
+              "Day": "Monday",
+              "Period": "Away"
+            },
+            "ScheduleType": {
+              "ScheduleType": "Timed",
+              "ScheduleSubtype": "NA"
+            },
+            "DemandResponseState": {
+              "StartTimeUtc": "2026-09-18T21:00:00.000+00:00",
+              "EventId": 61993,
+              "AffectedDevices": [
+                "Hvac"
+              ],
+              "IsOptOutable": true,
+              "IsLocallyOptOutable": true,
+              "OptedOut": false,
+              "Phases": [
+                {
+                  "Duration": "02:00:00",
+                  "CoolDelta": 2.0
+                }
+              ],
+              "CurrentDrEventState": "Completed"
+            },
+            "CurrentPriorityType": "PickARoom",
+            "VentilationBoostTimer": 0,
+            "CurrentLanguage": "English",
+            "InbuiltSensorState": {
+              "RoomId": 0,
+              "RoomName": "**REDACTED**"
+            },
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-09-29T16:31:54.921+00:00",
+            "AirFilterReminders": {
+              "1": {
+                "RemainingDays": 0,
+                "IsAlertRaised": false
+              }
+            },
+            "IndoorAirQuality": {
+              "TotalVolatileOrganicCompounds": {
+                "Status": "Ok",
+                "Quality": "Good"
+              },
+              "EstimatedCarbonDioxide": {
+                "Status": "Ok",
+                "Quality": "Good"
+              },
+              "HumidityQuality": "Dry",
+              "TotalIndoorAirQuality": {
+                "Status": "Ok",
+                "Quality": "Good"
+              }
+            },
+            "FirmwareUpdate": {
+              "JobId": "",
+              "SwPackage": "01.3607.730",
+              "Status": "Success"
+            },
+            "FirmwareSystem": {
+              "SwPackage": "01.3607.730",
+              "ImageStateResponse": {
+                "Status": "Valid",
+                "Reason": "System operating normally"
+              },
+              "LastCheckedResponse": {
+                "Time": "2026-12-07T15:01:01.000+00:00",
+                "Status": "No error"
+              },
+              "LastUpdated": "2026-11-03T02:24:15.000+00:00"
+            },
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": [
+                {
+                  "AccessoryIndex": 0,
+                  "AccessoryType": "Thermostat",
+                  "ConnectionMethod": "WI",
+                  "Name": "**REDACTED**",
+                  "Model": "Unknown OS",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "01.3607.730",
+                  "HardwareRevision": "DENALI_TSTAT-001",
+                  "RssiAverage": -44
+                },
+                {
+                  "AccessoryIndex": 1,
+                  "AccessoryType": "IndoorAirSensor",
+                  "ConnectionMethod": "RL",
+                  "Name": "**REDACTED**",
+                  "Model": "4354",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "2.1.5.0",
+                  "HardwareRevision": "RL3IAS3215-003-A",
+                  "BatteryStatus": "Ok",
+                  "RssiAverage": -55
+                },
+                {
+                  "AccessoryIndex": 2,
+                  "AccessoryType": "IndoorAirSensor",
+                  "ConnectionMethod": "RL",
+                  "Name": "**REDACTED**",
+                  "Model": "4354",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "2.1.5.0",
+                  "HardwareRevision": "RL3IAS3215-003-A",
+                  "BatteryStatus": "Ok",
+                  "RssiAverage": -51
+                }
+              ]
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {
+          "DeviceId": "**REDACTED**",
+          "GroupId": 0,
+          "GroupName": "**REDACTED**",
+          "Rooms": [
+            {
+              "Id": 0,
+              "Name": "**REDACTED**",
+              "Type": "Other",
+              "OverallMotion": true,
+              "Accessories": [
+                {
+                  "AccessoryId": 0,
+                  "AccessoryAttribute": {
+                    "Type": "Thermostat",
+                    "ConnectionMethod": "WI",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "Unknown OS",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "01.3607.730",
+                    "HardwareRevision": "DENALI_TSTAT-001"
+                  },
+                  "AccessoryValue": {
+                    "IndoorHumidity": 40,
+                    "MotionDet": true,
+                    "OccupancyDet": true,
+                    "IndoorTemperature": 73.0,
+                    "ExcludeMotion": false,
+                    "Status": "Ok",
+                    "RssiAverage": -44,
+                    "PollutantLevels": [],
+                    "TotalVolatileOrganicCompounds": {
+                      "Measurement": 91.0,
+                      "Displayed": true
+                    },
+                    "CarbonDioxide": {
+                      "Measurement": 687.0,
+                      "Displayed": true
+                    },
+                    "TemperatureActual": 74.43
+                  }
+                }
+              ],
+              "AvgTemperature": 74.0,
+              "AvgHumidity": 40.0
+            },
+            {
+              "Id": 1,
+              "Name": "**REDACTED**",
+              "Type": "Bedroom",
+              "OverallMotion": false,
+              "Accessories": [
+                {
+                  "AccessoryId": 1,
+                  "AccessoryAttribute": {
+                    "Type": "IndoorAirSensor",
+                    "ConnectionMethod": "RL",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "4354",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "2.1.5.0",
+                    "HardwareRevision": "RL3IAS3215-003-A"
+                  },
+                  "AccessoryValue": {
+                    "IndoorHumidity": 38,
+                    "MotionDet": false,
+                    "OccupancyDet": false,
+                    "IndoorTemperature": 74.0,
+                    "ExcludeTemp": false,
+                    "ExcludeMotion": false,
+                    "OccupancySensitivity": "Medium",
+                    "OccupancyTimeout": 0,
+                    "Status": "Ok",
+                    "BatteryStatus": "Ok",
+                    "RssiAverage": -55,
+                    "PollutantLevels": [],
+                    "TemperatureActual": 74.156
+                  }
+                }
+              ],
+              "AvgTemperature": 74.0,
+              "AvgHumidity": 38.0
+            },
+            {
+              "Id": 2,
+              "Name": "**REDACTED**",
+              "Type": "Bedroom",
+              "OverallMotion": true,
+              "Accessories": [
+                {
+                  "AccessoryId": 2,
+                  "AccessoryAttribute": {
+                    "Type": "IndoorAirSensor",
+                    "ConnectionMethod": "RL",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "4354",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "2.1.5.0",
+                    "HardwareRevision": "RL3IAS3215-003-A"
+                  },
+                  "AccessoryValue": {
+                    "IndoorHumidity": 39,
+                    "MotionDet": false,
+                    "OccupancyDet": true,
+                    "IndoorTemperature": 73.0,
+                    "ExcludeTemp": false,
+                    "ExcludeMotion": false,
+                    "OccupancySensitivity": "Medium",
+                    "OccupancyTimeout": 0,
+                    "Status": "Ok",
+                    "BatteryStatus": "Ok",
+                    "RssiAverage": -51,
+                    "PollutantLevels": [],
+                    "TemperatureActual": 72.875
+                  }
+                }
+              ],
+              "AvgTemperature": 72.0,
+              "AvgHumidity": 39.0
+            }
+          ]
+        },
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "FanSwitchCapabilities": {
+              "Positions": [
+                "On",
+                "Auto",
+                "Circulate"
+              ],
+              "MaxSpeed": 1
+            },
+            "SystemSwitchCapabilities": [
+              "EmergencyHeat",
+              "Heat",
+              "Off",
+              "Cool",
+              "Auto"
+            ],
+            "MinimumCoolSetpointAllowed": 50.0,
+            "MaximumCoolSetpointAllowed": 90.0,
+            "MinimumHeatSetpointAllowed": 50.0,
+            "MaximumHeatSetpointAllowed": 90.0,
+            "SetpointDeadband": 0.0,
+            "CommercialConfiguration": false,
+            "BackLightIntensity": 10,
+            "MaximumBackLightIntensity": 10,
+            "MinimumBackLightIntensity": 0,
+            "AllowedAdaptiveRecoveryModes": [
+              "None",
+              "AdaptiveIntelligentRecovery"
+            ],
+            "TemperatureUnits": "F",
+            "SupportedCapabilities": [
+              "AccessoryValues",
+              "AirFilterTimer",
+              "BackLight",
+              "DehumidificationTimer",
+              "Fan",
+              "FeelsLike",
+              "FaultThresholds",
+              "HumidificationTimer",
+              "Groups",
+              "Matter",
+              "Rooms",
+              "PeriodNames",
+              "AdaptiveIntellegentRecovery",
+              "SensorSchedule",
+              "SetUpConfiguration",
+              "StreamStart",
+              "VentilationBoostTimer",
+              "VentilationTimer",
+              "FreezeProtection",
+              "IndoorAirQuality",
+              "AwayModeOverride",
+              "TemperatureControl",
+              "RemoteChangeAllowedSetpoint",
+              "RemoteChangeActivatableBackLightIntensity",
+              "AutoCapableBackLightIntensity"
+            ],
+            "ScheduleCapabilities": {
+              "AvailableScheduleTypes": [
+                "None",
+                "Geofenced",
+                "GeofencedWithSleep",
+                "TimedNorthAmerica"
+              ],
+              "SchedulableFan": true,
+              "SchedulableSysSwitchOff": false
+            },
+            "AllowedTimeIncrements": 15,
+            "SystemConfiguration": {
+              "HeatingSystem": "CompressorHeat",
+              "HeatingStages": 3,
+              "CoolingSystem": "CompressorCool",
+              "CoolingStages": 2
+            },
+            "MaximumAllowedRoomsPerGroup": 20,
+            "MaximumGroupsPerGroupOfGroupsAllowed": 15,
+            "MaximumAllowedRooms": 20,
+            "MaximumAccessoriesPerRoom": 4,
+            "MaximumAllowedGroups": 1,
+            "HumidityHidden": false,
+            "FreezeProtection": {
+              "Configured": true,
+              "Active": false,
+              "LowLimitDegrees": 40
+            },
+            "TemperatureUnitsWritable": false,
+            "Backlight": {
+              "Active": 10,
+              "Inactive": 10,
+              "RemoteChangeIndication": true,
+              "AutoBacklightLevel": true,
+              "AutoLevel": 5
+            },
+            "BacklightCapability": {
+              "Active": {
+                "Minimum": 1,
+                "Maximum": 10
+              },
+              "Inactive": {
+                "Minimum": 0,
+                "Maximum": 10
+              }
+            },
+            "AirFilterReminders": {
+              "1": {
+                "IsCalendarDays": false,
+                "IsReminderEnabled": false,
+                "RestartDays": 0
+              }
+            },
+            "Matter": {
+              "CommissioningStatus": "Commissioned",
+              "VendorId": 4890,
+              "ProductId": 4352,
+              "CustomFlowFlag": 1,
+              "DiscoveryCapabilitiesBitmask": 4,
+              "DiscriminatorValue": "**REDACTED**",
+              "Fabrics": [
+                {
+                  "VendorId": 4996,
+                  "Label": "**REDACTED**"
+                }
+              ]
+            },
+            "DisplayConfiguration": {
+              "IdleScreenConfiguration": {
+                "MaximumAllowedSetting": 10,
+                "CurrentSetting": 2,
+                "MaximumAllowedColorSetting": 7,
+                "CurrentColorSetting": 11,
+                "MotionTriggerToHomeScreen": true
+              }
+            },
+            "AwayModeOverride": false,
+            "DealerInformation": "**REDACTED**",
+            "FaultThresholds": {
+              "TemperatureHighThreshold": 82.0,
+              "TemperatureLowThreshold": 60.0,
+              "HumidityHighThreshold": 70,
+              "ZoneEnablesTemperature": {},
+              "ZoneEnablesHumidity": {}
+            }
+          },
+          "Desired": {}
+        },
+        "priority": {
+          "DeviceId": "**REDACTED**",
+          "PriorityStatus": "PermanentHold",
+          "Priority": {
+            "PriorityType": "PickARoom",
+            "SelectedRooms": [
+              1,
+              2
+            ],
+            "Rooms": [
+              {
+                "Id": 0,
+                "Name": "**REDACTED**",
+                "AvgTemperature": 74.0,
+                "AvgHumidity": 40.0,
+                "OverallMotion": true,
+                "Accessories": [
+                  {
+                    "Id": 0,
+                    "SensorType": "Thermostat",
+                    "ExcludeMotion": false,
+                    "Temperature": 73.0,
+                    "Status": "Ok",
+                    "DetectMotion": true
+                  }
+                ]
+              },
+              {
+                "Id": 1,
+                "Name": "**REDACTED**",
+                "AvgTemperature": 74.0,
+                "AvgHumidity": 38.0,
+                "OverallMotion": false,
+                "Accessories": [
+                  {
+                    "Id": 1,
+                    "SensorType": "IndoorAirSensor",
+                    "ExcludeTemperature": false,
+                    "ExcludeMotion": false,
+                    "Temperature": 74.0,
+                    "Status": "Ok",
+                    "DetectMotion": false
+                  }
+                ]
+              },
+              {
+                "Id": 2,
+                "Name": "**REDACTED**",
+                "AvgTemperature": 72.0,
+                "AvgHumidity": 39.0,
+                "OverallMotion": true,
+                "Accessories": [
+                  {
+                    "Id": 2,
+                    "SensorType": "IndoorAirSensor",
+                    "ExcludeTemperature": false,
+                    "ExcludeMotion": false,
+                    "Temperature": 73.0,
+                    "Status": "Ok",
+                    "DetectMotion": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "pushes": {
+          "DisplayedIndoorHumidity": {
+            "merged_in_memory": true,
+            "count": 14,
+            "first_seen": "2026-12-07T17:29:57.461+00:00",
+            "last_seen": "2026-12-07T19:53:59.293+00:00",
+            "shapes": [
+              {
+                "count": 14,
+                "samples": [
+                  {
+                    "at": "2026-12-07T19:53:59.293+00:00",
+                    "value": {
+                      "Value": 39,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:39:13.203+00:00",
+                    "value": {
+                      "Value": 38,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:27:12.943+00:00",
+                    "value": {
+                      "Value": 37,
+                      "Sensor": "Ok"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "DisplayedIndoorTemperature": {
+            "merged_in_memory": true,
+            "count": 2,
+            "first_seen": "2026-12-07T20:03:37.249+00:00",
+            "last_seen": "2026-12-07T20:03:57.447+00:00",
+            "shapes": [
+              {
+                "count": 2,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:03:57.447+00:00",
+                    "value": {
+                      "Value": 72,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:37.249+00:00",
+                    "value": {
+                      "Value": 74,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "DisplayedOutdoorHumidity": {
+            "merged_in_memory": true,
+            "count": 4,
+            "first_seen": "2026-12-07T17:24:05.800+00:00",
+            "last_seen": "2026-12-07T19:54:07.185+00:00",
+            "shapes": [
+              {
+                "count": 4,
+                "samples": [
+                  {
+                    "at": "2026-12-07T19:54:07.185+00:00",
+                    "value": {
+                      "Value": 29,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:24:05.823+00:00",
+                    "value": {
+                      "Value": 36,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T17:54:05.680+00:00",
+                    "value": {
+                      "Value": 41,
+                      "Sensor": "Ok"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "DisplayedOutdoorTemperature": {
+            "merged_in_memory": true,
+            "count": 5,
+            "first_seen": "2026-12-07T17:24:05.880+00:00",
+            "last_seen": "2026-12-07T19:54:07.203+00:00",
+            "shapes": [
+              {
+                "count": 5,
+                "samples": [
+                  {
+                    "at": "2026-12-07T19:54:07.203+00:00",
+                    "value": {
+                      "Value": 54,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:24:05.817+00:00",
+                    "value": {
+                      "Value": 60,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T18:54:05.758+00:00",
+                    "value": {
+                      "Value": 57,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "OperationStatus": {
+            "merged_in_memory": true,
+            "count": 15,
+            "first_seen": "2026-12-07T17:54:11.037+00:00",
+            "last_seen": "2026-12-07T19:14:11.164+00:00",
+            "shapes": [
+              {
+                "count": 15,
+                "samples": [
+                  {
+                    "at": "2026-12-07T19:14:11.164+00:00",
+                    "value": {
+                      "curStg": 0,
+                      "Mode": "EquipmentOff",
+                      "Fan": false,
+                      "CircFan": false
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:13:10.790+00:00",
+                    "value": {
+                      "curStg": 1,
+                      "Mode": "Heat",
+                      "Fan": true,
+                      "CircFan": false
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:06:30.895+00:00",
+                    "value": {
+                      "curStg": 0,
+                      "Mode": "EquipmentOff",
+                      "Fan": false,
+                      "CircFan": false
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "Rooms": {
+            "merged_in_memory": true,
+            "count": 384,
+            "first_seen": "2026-12-07T17:23:56.940+00:00",
+            "last_seen": "2026-12-07T20:04:16.823+00:00",
+            "shapes": [
+              {
+                "count": 384,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:04:16.823+00:00",
+                    "value": {
+                      "PropertyName": "0",
+                      "Value": {
+                        "Id": 0,
+                        "Name": "**REDACTED**",
+                        "Type": "Other",
+                        "AccessorySource": [
+                          0
+                        ],
+                        "AvgTemperature": 72,
+                        "AvgHumidity": 40,
+                        "OverallMotion": true
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:37.255+00:00",
+                    "value": {
+                      "PropertyName": "0",
+                      "Value": {
+                        "Id": 0,
+                        "Name": "**REDACTED**",
+                        "Type": "Other",
+                        "AccessorySource": [
+                          0
+                        ],
+                        "AvgTemperature": 74,
+                        "AvgHumidity": 40,
+                        "OverallMotion": true
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:13.624+00:00",
+                    "value": {
+                      "PropertyName": "2",
+                      "Value": {
+                        "Id": 2,
+                        "Name": "**REDACTED**",
+                        "Type": "Bedroom",
+                        "AccessorySource": [
+                          2
+                        ],
+                        "AvgTemperature": 72,
+                        "AvgHumidity": 39,
+                        "OverallMotion": true
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "Sensor": {
+            "merged_in_memory": true,
+            "count": 456,
+            "first_seen": "2026-12-07T17:23:43.679+00:00",
+            "last_seen": "2026-12-07T20:03:57.372+00:00",
+            "shapes": [
+              {
+                "count": 217,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:03:57.372+00:00",
+                    "value": {
+                      "RoomId": 1,
+                      "AccessoryId": 1,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "IS",
+                        "ConnectionMethod": "RL",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "4354",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "2.1.5.0",
+                        "HardwareRevision": "RL3IAS3215-003-A"
+                      },
+                      "AccessoryValue": {
+                        "Id": 1,
+                        "IndoorHumidity": 39,
+                        "MotionDet": false,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 73,
+                        "Identify": false,
+                        "ExcludeTemp": false,
+                        "ExcludeMotion": false,
+                        "OccupancySensitivity": "Medium",
+                        "OccupancyTimeout": 0,
+                        "Status": "Ok",
+                        "BatteryStatus": "Ok",
+                        "RssiAverage": -51,
+                        "PollutantLevels": []
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:37.222+00:00",
+                    "value": {
+                      "RoomId": 0,
+                      "AccessoryId": 0,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "TS",
+                        "ConnectionMethod": "WI",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "Unknown OS",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "01.3607.730",
+                        "HardwareRevision": "DENALI_TSTAT-001"
+                      },
+                      "AccessoryValue": {
+                        "Id": 0,
+                        "IndoorHumidity": 38,
+                        "MotionDet": false,
+                        "OccupancyDet": false,
+                        "IndoorTemperature": 74,
+                        "Identify": false,
+                        "ExcludeTemp": false,
+                        "ExcludeMotion": false,
+                        "OccupancySensitivity": "Medium",
+                        "OccupancyTimeout": 0,
+                        "Status": "Ok",
+                        "BatteryStatus": "Ok",
+                        "RssiAverage": -55,
+                        "PollutantLevels": []
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:13.660+00:00",
+                    "value": {
+                      "RoomId": 1,
+                      "AccessoryId": 1,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "IS",
+                        "ConnectionMethod": "RL",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "4354",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "2.1.5.0",
+                        "HardwareRevision": "RL3IAS3215-003-A"
+                      },
+                      "AccessoryValue": {
+                        "Id": 1,
+                        "IndoorHumidity": 39,
+                        "MotionDet": false,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 73,
+                        "Identify": false,
+                        "ExcludeTemp": false,
+                        "ExcludeMotion": false,
+                        "OccupancySensitivity": "Medium",
+                        "OccupancyTimeout": 0,
+                        "Status": "Ok",
+                        "BatteryStatus": "Ok",
+                        "RssiAverage": -50,
+                        "PollutantLevels": []
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "count": 239,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:03:57.364+00:00",
+                    "value": {
+                      "RoomId": 0,
+                      "AccessoryId": 0,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "TS",
+                        "ConnectionMethod": "WI",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "Unknown OS",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "01.3607.730",
+                        "HardwareRevision": "DENALI_TSTAT-001"
+                      },
+                      "AccessoryValue": {
+                        "Id": 0,
+                        "IndoorHumidity": 40,
+                        "MotionDet": true,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 73,
+                        "ExcludeMotion": false,
+                        "Status": "Ok",
+                        "RssiAverage": -44,
+                        "PollutantLevels": [],
+                        "TotalVolatileOrganicCompounds": {
+                          "Measurement": 91
+                        },
+                        "CarbonDioxide": {
+                          "Measurement": 687
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:45.317+00:00",
+                    "value": {
+                      "RoomId": 0,
+                      "AccessoryId": 0,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "TS",
+                        "ConnectionMethod": "WI",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "Unknown OS",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "01.3607.730",
+                        "HardwareRevision": "DENALI_TSTAT-001"
+                      },
+                      "AccessoryValue": {
+                        "Id": 0,
+                        "IndoorHumidity": 40,
+                        "MotionDet": true,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 74,
+                        "ExcludeMotion": false,
+                        "Status": "Ok",
+                        "RssiAverage": -44,
+                        "PollutantLevels": [],
+                        "TotalVolatileOrganicCompounds": {
+                          "Measurement": 92
+                        },
+                        "CarbonDioxide": {
+                          "Measurement": 688
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:44.330+00:00",
+                    "value": {
+                      "RoomId": 0,
+                      "AccessoryId": 0,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "TS",
+                        "ConnectionMethod": "WI",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "Unknown OS",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "01.3607.730",
+                        "HardwareRevision": "DENALI_TSTAT-001"
+                      },
+                      "AccessoryValue": {
+                        "Id": 0,
+                        "IndoorHumidity": 40,
+                        "MotionDet": false,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 74,
+                        "ExcludeMotion": false,
+                        "Status": "Ok",
+                        "RssiAverage": -44,
+                        "PollutantLevels": [],
+                        "TotalVolatileOrganicCompounds": {
+                          "Measurement": 92
+                        },
+                        "CarbonDioxide": {
+                          "Measurement": 688
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "Setpoint": {
+            "merged_in_memory": true,
+            "count": 3,
+            "first_seen": "2026-12-07T19:56:25.998+00:00",
+            "last_seen": "2026-12-07T20:04:11.422+00:00",
+            "shapes": [
+              {
+                "count": 3,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:04:11.422+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 72,
+                      "CoolSetpoint": 80,
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          1,
+                          2
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom"
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:56:30.581+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 72,
+                      "CoolSetpoint": 80,
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0,
+                          1,
+                          2
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom"
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:56:25.998+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 72,
+                      "CoolSetpoint": 80,
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          1,
+                          2
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom"
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "at": "2026-12-07T19:56:26.517+00:00",
+            "change": "changeSetpoint",
+            "direction": "AppInitiated",
+            "success": true,
+            "transaction_id": "Q6p3Vpwy2B2A4Hhb"
+          },
+          {
+            "at": "2026-12-07T19:56:31.027+00:00",
+            "change": "changeSetpoint",
+            "direction": "AppInitiated",
+            "success": true,
+            "transaction_id": "MNoUKCdymWlXTaKa"
+          },
+          {
+            "at": "2026-12-07T20:04:11.681+00:00",
+            "change": "changeSetpoint",
+            "direction": "AppInitiated",
+            "success": true,
+            "transaction_id": "R5hcyZsF6pebj1W7"
+          }
+        ],
+        "drift": {
+          "pushes_merged_since_read": 1,
+          "shadow": [],
+          "rooms": [
+            {
+              "path": "Rooms[0].AvgTemperature",
+              "held": 74.0,
+              "cloud": 72.0
+            }
+          ]
+        }
+      },
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DeviceName": "**REDACTED**",
+            "DataSyncInfo": {
+              "State": "Completed",
+              "TransactionId": "OviKdZ_KTi-Vcf1_"
+            },
+            "SystemSwitch": "Heat",
+            "HeatCoolMode": "Heat",
+            "Setpoint": {
+              "SetpointStatus": "PermanentHold",
+              "HeatSetpoint": 72.0,
+              "CoolSetpoint": 85.0,
+              "FanSwitch": {
+                "Position": "Auto"
+              }
+            },
+            "DisplayedIndoorTemperature": 79.0,
+            "DisplayedOutdoorTemperature": 54.0,
+            "DisplayedIndoorHumidity": 35,
+            "DisplayedOutdoorHumidity": 29,
+            "FanSwitch": {
+              "Position": "Auto"
+            },
+            "FanReq": 0,
+            "OperationStatus": {
+              "Mode": "EquipmentOff",
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "HeatAndCoolDemand": {
+              "CurrentStage": 0,
+              "Demand": 0,
+              "Mode": "Heat",
+              "StagesOn": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+              ],
+              "FanRequest": false,
+              "CirculationFanRequest": false
+            },
+            "VacationHold": {
+              "Enabled": false
+            },
+            "VentilationTimer": 0,
+            "FeelsLikeEnabled": true,
+            "ActiveAdaptiveRecoveryMode": "AdaptiveIntelligentRecovery",
+            "IsAdaptiveRecoveryActive": false,
+            "ScheduleEnabled": false,
+            "Online": true,
+            "ThermostatFaults": [],
+            "BackLightState": "Active",
+            "CurrentSchedulePeriod": {
+              "Day": "Monday",
+              "Period": "Away"
+            },
+            "ScheduleType": {
+              "ScheduleType": "Timed",
+              "ScheduleSubtype": "NA"
+            },
+            "DemandResponseState": {
+              "EventId": -1,
+              "AffectedDevices": [
+                "Hvac"
+              ],
+              "IsOptOutable": false,
+              "IsLocallyOptOutable": true,
+              "OptedOut": false,
+              "Phases": [],
+              "CurrentDrEventState": "NotStarted"
+            },
+            "CurrentPriorityType": "PickARoom",
+            "VentilationBoostTimer": 0,
+            "CurrentLanguage": "English",
+            "InbuiltSensorState": {
+              "RoomId": 0,
+              "RoomName": "**REDACTED**"
+            },
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-11-30T00:09:39.522+00:00",
+            "AirFilterReminders": {
+              "1": {
+                "RemainingDays": 0,
+                "IsAlertRaised": false
+              }
+            },
+            "IndoorAirQuality": {
+              "TotalVolatileOrganicCompounds": {
+                "Status": "Ok",
+                "Quality": "Good"
+              },
+              "EstimatedCarbonDioxide": {
+                "Status": "Ok",
+                "Quality": "VeryGood"
+              },
+              "HumidityQuality": "Dry",
+              "TotalIndoorAirQuality": {
+                "Status": "Ok",
+                "Quality": "Good"
+              }
+            },
+            "FirmwareUpdate": {
+              "JobId": "",
+              "SwPackage": "01.3607.730",
+              "Status": "Success"
+            },
+            "FirmwareSystem": {
+              "SwPackage": "01.3607.730",
+              "ImageStateResponse": {
+                "Status": "Valid",
+                "Reason": "System operating normally"
+              },
+              "LastCheckedResponse": {
+                "Time": "2026-12-07T06:32:53.000+00:00",
+                "Status": "No error"
+              },
+              "LastUpdated": "2026-11-02T18:23:02.000+00:00"
+            },
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": [
+                {
+                  "AccessoryIndex": 0,
+                  "AccessoryType": "Thermostat",
+                  "ConnectionMethod": "WI",
+                  "Name": "**REDACTED**",
+                  "Model": "Unknown OS",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "01.3607.730",
+                  "HardwareRevision": "DENALI_TSTAT-001",
+                  "RssiAverage": -47
+                }
+              ]
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {
+          "DeviceId": "**REDACTED**",
+          "GroupId": 0,
+          "GroupName": "**REDACTED**",
+          "Rooms": [
+            {
+              "Id": 0,
+              "Name": "**REDACTED**",
+              "Type": "Other",
+              "OverallMotion": true,
+              "Accessories": [
+                {
+                  "AccessoryId": 0,
+                  "AccessoryAttribute": {
+                    "Type": "Thermostat",
+                    "ConnectionMethod": "WI",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "Unknown OS",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "01.3607.730",
+                    "HardwareRevision": "DENALI_TSTAT-001"
+                  },
+                  "AccessoryValue": {
+                    "IndoorHumidity": 35,
+                    "MotionDet": true,
+                    "OccupancyDet": true,
+                    "IndoorTemperature": 79.0,
+                    "ExcludeMotion": false,
+                    "Status": "Ok",
+                    "RssiAverage": -47,
+                    "PollutantLevels": [],
+                    "TotalVolatileOrganicCompounds": {
+                      "Measurement": 50.0,
+                      "Displayed": true
+                    },
+                    "CarbonDioxide": {
+                      "Measurement": 558.0,
+                      "Displayed": true
+                    },
+                    "TemperatureActual": 79.195
+                  }
+                }
+              ],
+              "AvgTemperature": 79.0,
+              "AvgHumidity": 35.0
+            }
+          ]
+        },
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "FanSwitchCapabilities": {
+              "Positions": [
+                "On",
+                "Auto",
+                "Circulate"
+              ],
+              "MaxSpeed": 1
+            },
+            "SystemSwitchCapabilities": [
+              "EmergencyHeat",
+              "Heat",
+              "Off",
+              "Cool",
+              "Auto"
+            ],
+            "MinimumCoolSetpointAllowed": 60.0,
+            "MaximumCoolSetpointAllowed": 90.0,
+            "MinimumHeatSetpointAllowed": 50.0,
+            "MaximumHeatSetpointAllowed": 90.0,
+            "SetpointDeadband": 0.0,
+            "CommercialConfiguration": false,
+            "BackLightIntensity": 10,
+            "MaximumBackLightIntensity": 10,
+            "MinimumBackLightIntensity": 0,
+            "AllowedAdaptiveRecoveryModes": [
+              "None",
+              "AdaptiveIntelligentRecovery"
+            ],
+            "TemperatureUnits": "F",
+            "SupportedCapabilities": [
+              "AccessoryValues",
+              "AirFilterTimer",
+              "BackLight",
+              "DehumidificationTimer",
+              "Fan",
+              "FeelsLike",
+              "FaultThresholds",
+              "HumidificationTimer",
+              "Groups",
+              "Matter",
+              "Rooms",
+              "PeriodNames",
+              "AdaptiveIntellegentRecovery",
+              "SensorSchedule",
+              "SetUpConfiguration",
+              "StreamStart",
+              "VentilationBoostTimer",
+              "VentilationTimer",
+              "FreezeProtection",
+              "IndoorAirQuality",
+              "AwayModeOverride",
+              "TemperatureControl",
+              "RemoteChangeAllowedSetpoint",
+              "RemoteChangeActivatableBackLightIntensity",
+              "AutoCapableBackLightIntensity"
+            ],
+            "ScheduleCapabilities": {
+              "AvailableScheduleTypes": [
+                "None",
+                "Geofenced",
+                "GeofencedWithSleep",
+                "TimedNorthAmerica"
+              ],
+              "SchedulableFan": true,
+              "SchedulableSysSwitchOff": false
+            },
+            "AllowedTimeIncrements": 15,
+            "SystemConfiguration": {
+              "HeatingSystem": "CompressorHeat",
+              "HeatingStages": 3,
+              "CoolingSystem": "CompressorCool",
+              "CoolingStages": 2
+            },
+            "MaximumAllowedRoomsPerGroup": 20,
+            "MaximumGroupsPerGroupOfGroupsAllowed": 15,
+            "MaximumAllowedRooms": 20,
+            "MaximumAccessoriesPerRoom": 4,
+            "MaximumAllowedGroups": 1,
+            "HumidityHidden": false,
+            "FreezeProtection": {
+              "Configured": false,
+              "Active": false,
+              "LowLimitDegrees": 0
+            },
+            "TemperatureUnitsWritable": false,
+            "Backlight": {
+              "Active": 10,
+              "Inactive": 10,
+              "RemoteChangeIndication": true,
+              "AutoBacklightLevel": true,
+              "AutoLevel": 5
+            },
+            "BacklightCapability": {
+              "Active": {
+                "Minimum": 1,
+                "Maximum": 10
+              },
+              "Inactive": {
+                "Minimum": 0,
+                "Maximum": 10
+              }
+            },
+            "AirFilterReminders": {
+              "1": {
+                "IsCalendarDays": false,
+                "IsReminderEnabled": false,
+                "RestartDays": 0
+              }
+            },
+            "Matter": {
+              "CommissioningStatus": "Commissioned",
+              "VendorId": 4890,
+              "ProductId": 4352,
+              "CustomFlowFlag": 1,
+              "DiscoveryCapabilitiesBitmask": 4,
+              "DiscriminatorValue": "**REDACTED**",
+              "Fabrics": [
+                {
+                  "VendorId": 4996,
+                  "Label": "**REDACTED**"
+                }
+              ]
+            },
+            "DisplayConfiguration": {
+              "IdleScreenConfiguration": {
+                "MaximumAllowedSetting": 10,
+                "CurrentSetting": 2,
+                "MaximumAllowedColorSetting": 7,
+                "CurrentColorSetting": 11,
+                "MotionTriggerToHomeScreen": true
+              }
+            },
+            "AwayModeOverride": false,
+            "DealerInformation": "**REDACTED**",
+            "FaultThresholds": {
+              "ZoneEnablesTemperature": {},
+              "ZoneEnablesHumidity": {}
+            }
+          },
+          "Desired": {}
+        },
+        "priority": {
+          "DeviceId": "**REDACTED**",
+          "PriorityStatus": "PermanentHold",
+          "Priority": {
+            "PriorityType": "PickARoom",
+            "SelectedRooms": [
+              0
+            ],
+            "Rooms": [
+              {
+                "Id": 0,
+                "Name": "**REDACTED**",
+                "AvgTemperature": 79.0,
+                "AvgHumidity": 35.0,
+                "OverallMotion": true,
+                "Accessories": [
+                  {
+                    "Id": 0,
+                    "SensorType": "Thermostat",
+                    "ExcludeMotion": false,
+                    "Temperature": 79.0,
+                    "Status": "Ok",
+                    "DetectMotion": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "pushes": {
+          "DisplayedIndoorHumidity": {
+            "merged_in_memory": true,
+            "count": 15,
+            "first_seen": "2026-12-07T17:28:42.011+00:00",
+            "last_seen": "2026-12-07T19:28:41.871+00:00",
+            "shapes": [
+              {
+                "count": 15,
+                "samples": [
+                  {
+                    "at": "2026-12-07T19:28:41.871+00:00",
+                    "value": {
+                      "Value": 35,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:26:42.216+00:00",
+                    "value": {
+                      "Value": 34,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:21:41.750+00:00",
+                    "value": {
+                      "Value": 35,
+                      "Sensor": "Ok"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "DisplayedIndoorTemperature": {
+            "merged_in_memory": true,
+            "count": 2,
+            "first_seen": "2026-12-07T17:45:41.959+00:00",
+            "last_seen": "2026-12-07T17:51:01.755+00:00",
+            "shapes": [
+              {
+                "count": 2,
+                "samples": [
+                  {
+                    "at": "2026-12-07T17:51:01.755+00:00",
+                    "value": {
+                      "Value": 79,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T17:45:41.959+00:00",
+                    "value": {
+                      "Value": 80,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "DisplayedOutdoorHumidity": {
+            "merged_in_memory": true,
+            "count": 4,
+            "first_seen": "2026-12-07T17:32:19.275+00:00",
+            "last_seen": "2026-12-07T20:02:18.665+00:00",
+            "shapes": [
+              {
+                "count": 4,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:02:18.665+00:00",
+                    "value": {
+                      "Value": 29,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:32:19.064+00:00",
+                    "value": {
+                      "Value": 36,
+                      "Sensor": "Ok"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T18:02:18.719+00:00",
+                    "value": {
+                      "Value": 41,
+                      "Sensor": "Ok"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "DisplayedOutdoorTemperature": {
+            "merged_in_memory": true,
+            "count": 5,
+            "first_seen": "2026-12-07T17:32:19.471+00:00",
+            "last_seen": "2026-12-07T20:02:18.672+00:00",
+            "shapes": [
+              {
+                "count": 5,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:02:18.672+00:00",
+                    "value": {
+                      "Value": 54,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:32:19.071+00:00",
+                    "value": {
+                      "Value": 60,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:02:18.826+00:00",
+                    "value": {
+                      "Value": 57,
+                      "Sensor": "Ok",
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "Rooms": {
+            "merged_in_memory": true,
+            "count": 17,
+            "first_seen": "2026-12-07T17:28:42.029+00:00",
+            "last_seen": "2026-12-07T19:28:41.881+00:00",
+            "shapes": [
+              {
+                "count": 17,
+                "samples": [
+                  {
+                    "at": "2026-12-07T19:28:41.881+00:00",
+                    "value": {
+                      "PropertyName": "0",
+                      "Value": {
+                        "Id": 0,
+                        "Name": "**REDACTED**",
+                        "Type": "Other",
+                        "AccessorySource": [
+                          0
+                        ],
+                        "AvgTemperature": 79,
+                        "AvgHumidity": 35,
+                        "OverallMotion": true
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:26:42.239+00:00",
+                    "value": {
+                      "PropertyName": "0",
+                      "Value": {
+                        "Id": 0,
+                        "Name": "**REDACTED**",
+                        "Type": "Other",
+                        "AccessorySource": [
+                          0
+                        ],
+                        "AvgTemperature": 79,
+                        "AvgHumidity": 34,
+                        "OverallMotion": true
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T19:21:41.770+00:00",
+                    "value": {
+                      "PropertyName": "0",
+                      "Value": {
+                        "Id": 0,
+                        "Name": "**REDACTED**",
+                        "Type": "Other",
+                        "AccessorySource": [
+                          0
+                        ],
+                        "AvgTemperature": 79,
+                        "AvgHumidity": 35,
+                        "OverallMotion": true
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "ScheduleEnabled": {
+            "merged_in_memory": false,
+            "count": 2,
+            "first_seen": "2026-12-07T18:18:55.342+00:00",
+            "last_seen": "2026-12-07T18:18:57.447+00:00",
+            "shapes": [
+              {
+                "count": 2,
+                "samples": [
+                  {
+                    "at": "2026-12-07T18:18:57.447+00:00",
+                    "value": {
+                      "ScheduleEnabled": false
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T18:18:55.342+00:00",
+                    "value": {
+                      "ScheduleEnabled": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "Sensor": {
+            "merged_in_memory": true,
+            "count": 106,
+            "first_seen": "2026-12-07T17:27:35.759+00:00",
+            "last_seen": "2026-12-07T20:04:12.828+00:00",
+            "shapes": [
+              {
+                "count": 106,
+                "samples": [
+                  {
+                    "at": "2026-12-07T20:04:12.828+00:00",
+                    "value": {
+                      "RoomId": 0,
+                      "AccessoryId": 0,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "TS",
+                        "ConnectionMethod": "WI",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "Unknown OS",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "01.3607.730",
+                        "HardwareRevision": "DENALI_TSTAT-001"
+                      },
+                      "AccessoryValue": {
+                        "Id": 0,
+                        "IndoorHumidity": 35,
+                        "MotionDet": true,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 79,
+                        "ExcludeMotion": false,
+                        "Status": "Ok",
+                        "RssiAverage": -47,
+                        "PollutantLevels": [],
+                        "TotalVolatileOrganicCompounds": {
+                          "Measurement": 50
+                        },
+                        "CarbonDioxide": {
+                          "Measurement": 558
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:04:05.064+00:00",
+                    "value": {
+                      "RoomId": 0,
+                      "AccessoryId": 0,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "TS",
+                        "ConnectionMethod": "WI",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "Unknown OS",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "01.3607.730",
+                        "HardwareRevision": "DENALI_TSTAT-001"
+                      },
+                      "AccessoryValue": {
+                        "Id": 0,
+                        "IndoorHumidity": 35,
+                        "MotionDet": true,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 79,
+                        "ExcludeMotion": false,
+                        "Status": "Ok",
+                        "RssiAverage": -47,
+                        "PollutantLevels": [],
+                        "TotalVolatileOrganicCompounds": {
+                          "Measurement": 50
+                        },
+                        "CarbonDioxide": {
+                          "Measurement": 557
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T20:03:52.234+00:00",
+                    "value": {
+                      "RoomId": 0,
+                      "AccessoryId": 0,
+                      "AccessoryAttribute": {
+                        "Id": 0,
+                        "Type": "TS",
+                        "ConnectionMethod": "WI",
+                        "Name": "**REDACTED**",
+                        "UserChangeEnable": false,
+                        "Model": "Unknown OS",
+                        "SerialNumber": "**REDACTED**",
+                        "SoftwareRevision": "01.3607.730",
+                        "HardwareRevision": "DENALI_TSTAT-001"
+                      },
+                      "AccessoryValue": {
+                        "Id": 0,
+                        "IndoorHumidity": 35,
+                        "MotionDet": true,
+                        "OccupancyDet": true,
+                        "IndoorTemperature": 79,
+                        "ExcludeMotion": false,
+                        "Status": "Ok",
+                        "RssiAverage": -47,
+                        "PollutantLevels": [],
+                        "TotalVolatileOrganicCompounds": {
+                          "Measurement": 50
+                        },
+                        "CarbonDioxide": {
+                          "Measurement": 557
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "Setpoint": {
+            "merged_in_memory": true,
+            "count": 6,
+            "first_seen": "2026-12-07T18:18:54.677+00:00",
+            "last_seen": "2026-12-07T18:35:57.181+00:00",
+            "shapes": [
+              {
+                "count": 4,
+                "samples": [
+                  {
+                    "at": "2026-12-07T18:35:57.181+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 72,
+                      "CoolSetpoint": 85,
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T18:35:46.621+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 66,
+                      "CoolSetpoint": 85,
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T18:35:44.485+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 63,
+                      "CoolSetpoint": 85,
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              },
+              {
+                "count": 2,
+                "samples": [
+                  {
+                    "at": "2026-12-07T18:18:55.962+00:00",
+                    "value": {
+                      "Status": "PermanentHold",
+                      "HeatSetpoint": 62,
+                      "CoolSetpoint": 85,
+                      "NextPeriodTime": "18:00:00",
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  },
+                  {
+                    "at": "2026-12-07T18:18:54.677+00:00",
+                    "value": {
+                      "Status": "NoHold",
+                      "HeatSetpoint": 62,
+                      "CoolSetpoint": 85,
+                      "NextPeriodTime": "18:00:00",
+                      "FanSwitch": {
+                        "Position": "Auto"
+                      },
+                      "Priority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "EndPriority": {
+                        "PriorityType": "PickARoom",
+                        "SelectedRooms": [
+                          0
+                        ]
+                      },
+                      "DevicePreferredTemperatureUnits": "F"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "at": "2026-12-07T18:18:54.727+00:00",
+            "command": "schedule/enabled",
+            "body": {
+              "ScheduleEnabled": true,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "_PvefRR9an1xj9-y"
+            },
+            "confirmation": {
+              "at": "2026-12-07T18:18:55.366+00:00",
+              "change": "scheduleEnabled",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          },
+          {
+            "at": "2026-12-07T18:18:55.410+00:00",
+            "command": "heatSetpoint",
+            "body": {
+              "SetpointStatus": "PermanentHold",
+              "SetpointValue": 62.0,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "tMHPqDzOy9rrAmi4"
+            },
+            "confirmation": {
+              "at": "2026-12-07T18:18:56.269+00:00",
+              "change": "changeSetpoint",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          },
+          {
+            "at": "2026-12-07T18:18:55.619+00:00",
+            "command": "schedule/enabled",
+            "body": {
+              "ScheduleEnabled": false,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "jzUdo133riTFAT7x"
+            },
+            "confirmation": {
+              "at": "2026-12-07T18:18:57.494+00:00",
+              "change": "scheduleEnabled",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          },
+          {
+            "at": "2026-12-07T18:35:44.754+00:00",
+            "command": "heatSetpoint",
+            "body": {
+              "SetpointStatus": "PermanentHold",
+              "SetpointValue": 63.0,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "IBTwvihs84jx_6Lu"
+            },
+            "confirmation": {
+              "at": "2026-12-07T18:35:46.221+00:00",
+              "change": "changeSetpoint",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          },
+          {
+            "at": "2026-12-07T18:35:45.043+00:00",
+            "change": "changeSetpoint",
+            "direction": "AppInitiated",
+            "success": true,
+            "transaction_id": "pv8czMCmv5LJZdsX"
+          },
+          {
+            "at": "2026-12-07T18:35:47.164+00:00",
+            "change": "changeSetpoint",
+            "direction": "AppInitiated",
+            "success": true,
+            "transaction_id": "J97vFFwHlGUikfPB"
+          },
+          {
+            "at": "2026-12-07T18:35:56.241+00:00",
+            "command": "heatSetpoint",
+            "body": {
+              "SetpointStatus": "PermanentHold",
+              "SetpointValue": 72.0,
+              "ChannelId": "ds-notification-service"
+            },
+            "result": {
+              "TransactionId": "cVbcC_Z_Z6Nihan7"
+            },
+            "confirmation": {
+              "at": "2026-12-07T18:35:57.817+00:00",
+              "change": "changeSetpoint",
+              "direction": "AppInitiated",
+              "success": true
+            }
+          }
+        ],
+        "drift": {
+          "pushes_merged_since_read": 0,
+          "shadow": [
+            {
+              "path": "Reported.BackLightState",
+              "held": "Active",
+              "cloud": "Inactive"
+            }
+          ],
+          "rooms": []
+        }
+      }
+    ]
+  }
+}
