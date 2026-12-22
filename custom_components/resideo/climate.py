@@ -136,6 +136,8 @@ class ResideoClimate(OptimisticWriteMixin, ResideoEntity, ClimateEntity):
     # min_temp / max_temp are derived live from device capabilities below.
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT, HVACMode.COOL, HVACMode.HEAT_COOL]
     _attr_fan_modes = _FAN_MODE_ORDER
+    # A name the owner typed, often a street address: shown live, kept out of history.
+    _unrecorded_attributes = frozenset({"location"})
 
     def __init__(
         self, coordinator: ResideoDataUpdateCoordinator, mac: str

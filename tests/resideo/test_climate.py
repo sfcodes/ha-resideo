@@ -12,6 +12,8 @@ from homeassistant.components.climate import (
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
+from custom_components.resideo.climate import ResideoClimate
+
 from .conftest import MAC, advance_time, eid, setup_integration
 
 
@@ -53,6 +55,11 @@ async def test_state_mapping(hass: HomeAssistant, climate_id: str) -> None:
 async def test_location_name_from_account_graph(hass: HomeAssistant, climate_id: str) -> None:
     # accounts.json: the thermostat sits under the location named "Home".
     assert hass.states.get(climate_id).attributes["location"] == "Home"
+
+
+def test_location_name_is_kept_out_of_history() -> None:
+    # Home Assistant's recorder drops what an entity class lists here.
+    assert "location" in ResideoClimate._unrecorded_attributes
 
 
 async def test_turn_off_and_on_services(
