@@ -164,6 +164,21 @@ async def test_step3_wrong_password_in_a_200_body(session) -> None:
     assert exc.value.code == "invalid_credentials"
 
 
+async def test_new_universal_login_is_reported_as_a_captcha(session) -> None:
+    """Resideo's tenant now sends /authorize to /u/login, which a headless client can't pass."""
+    with mocked() as m:
+        m.get(
+            AUTHORIZE_RE,
+            status=302,
+            headers={"Location": "/u/login/identifier?state=a0state"},
+        )
+        with pytest.raises(ResideoAuthError) as exc:
+            await ResideoAuth(session).login("a@b.com", "pw")
+
+    assert exc.value.step == "authorize"
+    assert exc.value.code == "invalid_captcha"
+
+
 async def test_missing_csrf_cookie_tags_the_login_page_step(session) -> None:
     """A flow-mechanics break must not be attributed to the user's credentials."""
     with mocked() as m:
