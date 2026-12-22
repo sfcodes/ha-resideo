@@ -427,6 +427,28 @@ async def test_reauth_updates_entry(
     assert mock_config_entry.data[CONF_REFRESH_TOKEN] == "new-refresh"
 
 
+async def test_reauth_drops_the_old_access_token(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The access token stored before a reauth belongs to the login being replaced."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data={**mock_config_entry.data, "access_token": "old", "expires_at": 1234.5},
+    )
+    result = await _start_reauth(hass, mock_config_entry)
+    with (
+        patch("custom_components.resideo.config_flow.ResideoAuth") as mock_auth,
+        patch("custom_components.resideo.async_setup_entry", return_value=True),
+    ):
+        mock_auth.return_value.login = AsyncMock(return_value=_tokens())
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"email": "test@example.com", "password": "hunter2"}
+        )
+    assert result["reason"] == "reauth_successful"
+    assert dict(mock_config_entry.data) == {CONF_REFRESH_TOKEN: "new-refresh"}
+
+
 async def test_reauth_failure_menu_routes_to_the_browser_path(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:

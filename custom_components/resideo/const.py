@@ -24,6 +24,10 @@ CLOUD_UNAVAILABLE_ISSUE = "cloud_unavailable"
 
 # --- config entry data keys --------------------------------------------------
 CONF_REFRESH_TOKEN = "refresh_token"
+# Kept with the refresh token so a restart reuses the access token instead of refreshing:
+# Auth0 rate-limits refreshes, and one refused on 2026-12-18 signed an install out.
+CONF_ACCESS_TOKEN = "access_token"
+CONF_EXPIRES_AT = "expires_at"
 
 # Config-flow-only field: the redirect the user pastes back from the browser sign-in.
 CONF_REDIRECT_URL = "redirect_url"

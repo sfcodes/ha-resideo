@@ -22,7 +22,13 @@ from .aioresideo.exceptions import (
 )
 from .availability import async_clear_unavailable
 from .capture import ResideoCapture
-from .const import CONF_REFRESH_TOKEN, DOMAIN, PLATFORMS
+from .const import (
+    CONF_ACCESS_TOKEN,
+    CONF_EXPIRES_AT,
+    CONF_REFRESH_TOKEN,
+    DOMAIN,
+    PLATFORMS,
+)
 from .coordinator import ResideoConfigEntry, ResideoDataUpdateCoordinator
 from .entity import thermostat_device_info
 
@@ -34,18 +40,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ResideoConfigEntry) -> b
     session = async_get_clientsession(hass)
 
     def _token_updated(tokens: dict) -> None:
-        """Persist a rotated refresh token back into the config entry."""
+        """Persist the refreshed tokens (the refresh token may have rotated) into the entry."""
         if not tokens.get("refresh_token"):
             return
         hass.config_entries.async_update_entry(
             entry,
-            data={**entry.data, CONF_REFRESH_TOKEN: tokens["refresh_token"]},
+            data={
+                **entry.data,
+                CONF_REFRESH_TOKEN: tokens["refresh_token"],
+                CONF_ACCESS_TOKEN: tokens.get("access_token"),
+                CONF_EXPIRES_AT: tokens.get("expires_at"),
+            },
         )
 
     capture = ResideoCapture()
     api = Resideo(
         session,
         refresh_token=entry.data[CONF_REFRESH_TOKEN],
+        access_token=entry.data.get(CONF_ACCESS_TOKEN),
+        expires_at=entry.data.get(CONF_EXPIRES_AT),
         token_updated_cb=_token_updated,
         command_cb=capture.record_command,
     )
