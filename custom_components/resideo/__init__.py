@@ -81,9 +81,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ResideoConfigEntry) -> b
     # and no platform is guaranteed to create a thermostat entity before a room-sensor one.
     device_registry = dr.async_get(hass)
     for mac, data in coordinator.data.items():
+        info = thermostat_device_info(mac, data.thermostat)
         device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
-            **thermostat_device_info(mac, data.thermostat),
+            # Newer cores make DeviceInfo a dataclass that no longer unpacks as a mapping.
+            **(info.as_dict() if hasattr(info, "as_dict") else info),
         )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
