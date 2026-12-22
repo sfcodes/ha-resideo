@@ -245,7 +245,15 @@ class ResideoThermostat(ResideoBaseObject):
 
     @property
     def firmware_version(self) -> str | None:
-        return self._r("FirmwareSystem", "SwPackage") or self._r("FirmwareUpdate", "SwPackage")
+        package = self._r("FirmwareSystem", "SwPackage") or self._r("FirmwareUpdate", "SwPackage")
+        if package:
+            return package
+        # T10+ reports its revision on the thermostat accessory. The positional
+        # fallback in _self_accessory could instead identify a remote sensor.
+        accessory = self._self_accessory
+        if accessory.get("AccessoryType") == "Thermostat":
+            return accessory.get("SoftwareRevision") or None
+        return None
 
     @property
     def firmware_status(self) -> str | None:
