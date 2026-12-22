@@ -50,6 +50,11 @@ async def test_state_mapping(hass: HomeAssistant, climate_id: str) -> None:
     ]
 
 
+async def test_location_name_from_account_graph(hass: HomeAssistant, climate_id: str) -> None:
+    # accounts.json: the thermostat sits under the location named "Home".
+    assert hass.states.get(climate_id).attributes["location"] == "Home"
+
+
 async def test_turn_off_and_on_services(
     hass: HomeAssistant, climate_id: str, mock_api
 ) -> None:
