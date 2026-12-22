@@ -115,3 +115,14 @@ async def test_no_duct_probes_no_duct_sensors(hass: HomeAssistant, mock_config_e
         assert registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_indoor_temperature")
         assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_discharge_air_temperature")
         assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_return_air_temperature")
+
+
+async def test_no_indoor_humidity_no_humidity_sensor(hass: HomeAssistant, mock_config_entry) -> None:
+    """Jasper_T5 thermostats report no DisplayedIndoorHumidity, so no tile is left at unknown."""
+    api = home_api(load_home("jasper-t5-x2"))
+    await setup_integration(hass, mock_config_entry, api)
+
+    registry = er.async_get(hass)
+    for mac in api.macs:
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_indoor_temperature")
+        assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_indoor_humidity")
