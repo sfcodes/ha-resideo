@@ -159,9 +159,15 @@ def home_api(home: dict[str, Any]) -> AsyncMock:
     A home has no MACs or ids left in it, so each device gets a stand-in MAC and the account
     graph is rebuilt around them from what the home does keep: every device's model, kind and
     product family. The thermostats' MACs are left on ``api.macs``, and what the home captured
-    for each on ``api.captured``. A home's ``devices`` are the ones the version that recorded it
-    took for thermostats, so one recorded before a device stopped being treated as one still
-    holds that device's snapshots; nothing asks for them.
+    for each on ``api.captured``.
+
+    A home's ``devices`` are the ones the version that recorded it took for thermostats and
+    could read, and nothing in a home says which device a snapshot came from. One recorded
+    before a device stopped being treated as a thermostat can hold that device's snapshots
+    (s1000-eim-sc5-alarms), or none for it (elitepro-s1100-eim-l1-leak-sc5 holds two for four
+    devices). So the snapshots of a working thermostat, the ones whose configuration has a
+    system switch, go to today's thermostats in the order of the account, and the rest are
+    left out; nothing asks for them.
     """
     data = home["data"]
     # Homes downloaded before the kinds were kept list their thermostats and nothing else.
@@ -208,12 +214,17 @@ def home_api(home: dict[str, Any]) -> AsyncMock:
         }
     }
     recorded = [mac for mac, device in zip(macs, known, strict=True) if device["supported"]]
-    snapshots = dict(zip(recorded, data["devices"], strict=True))
     thermostats = [
         device.mac
         for device in map(ResideoAccountDevice, ResideoClient.iter_devices(accounts))
-        if device.is_thermostat and device.mac in snapshots
+        if device.is_thermostat and device.mac in recorded
     ]
+    working = [
+        device
+        for device in data["devices"]
+        if (device["configuration"].get("Reported") or {}).get("SystemSwitchCapabilities")
+    ]
+    snapshots = dict(zip(thermostats, working, strict=True))
 
     api = AsyncMock(spec=Resideo)
     api.refresh_token = "refresh-token"

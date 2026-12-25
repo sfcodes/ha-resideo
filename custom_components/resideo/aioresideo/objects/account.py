@@ -10,8 +10,10 @@ from .base import ResideoBaseObject
 # Product families the cloud files under a thermostat's kind that are not thermostats. One home
 # (s1000-eim-sc5-alarms) has three SC5 smoke and CO alarms whose global id decodes to
 # ``LyricThermostatDevice`` like the thermostat beside them; their shadow holds no zone and their
-# configuration no system switch, so each came up as a thermostat with nothing in it.
-_NOT_A_THERMOSTAT = frozenset({"SmokeDetector"})
+# configuration no system switch, so each came up as a thermostat with nothing in it. Another
+# (elitepro-s1100-eim-l1-leak-sc5) has two L1 water leak detectors filed the same way, of the
+# family ``LeakDetector``.
+_NOT_A_THERMOSTAT = frozenset({"SmokeDetector", "LeakDetector"})
 
 
 @dataclass(frozen=True)
@@ -39,7 +41,8 @@ class ResideoAccountDevice(ResideoBaseObject):
       ``global_device_type`` is only a model name (e.g. ``Denali_S1200``) that does *not*
       contain "thermostat", so it can't be relied on alone.
     - ``product_family`` is what the product is sold as, and overrules the kind where the two
-      disagree: an SC5 alarm is a ``LyricThermostatDevice`` of the family ``SmokeDetector``.
+      disagree: an SC5 alarm is a ``LyricThermostatDevice`` of the family ``SmokeDetector``,
+      an L1 leak detector one of the family ``LeakDetector``.
     """
 
     @property

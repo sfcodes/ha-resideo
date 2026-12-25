@@ -143,6 +143,29 @@ async def test_smoke_alarms_are_not_set_up_as_thermostats(
     assert {call.args[0] for call in api.async_get_device.call_args_list} == {mac}
 
 
+async def test_leak_detectors_are_not_set_up_as_thermostats(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """The cloud files an L1 leak detector under a thermostat's kind too; its family is its own."""
+    home = load_home("elitepro-s1100-eim-l1-leak-sc5")
+    in_account = [(d["model"], d["kind"]) for d in home["data"]["account_devices"]]
+    assert in_account == [
+        ("LeakDetector_L1_T", "LyricThermostatDevice"),
+        ("LeakDetector_L1_R", "LyricThermostatDevice"),
+        ("Denali_S1100", "LyricThermostatDevice"),
+        ("Citadel_SC5", "LyricThermostatDevice"),
+    ]
+    api = home_api(home)
+
+    await setup_integration(hass, mock_config_entry, api)
+
+    (mac,) = api.macs
+    assert hass.states.async_entity_ids("climate") == [eid(hass, "climate", f"{mac}_climate")]
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), mock_config_entry.entry_id)
+    assert len([d for d in devices if d.via_device_id is None]) == 1
+    assert {call.args[0] for call in api.async_get_device.call_args_list} == {mac}
+
+
 async def test_empty_account_fails_setup_with_platform_hint(
     hass: HomeAssistant, mock_config_entry, mock_api, accounts_data
 ) -> None:
