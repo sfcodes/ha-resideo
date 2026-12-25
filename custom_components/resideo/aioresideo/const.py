@@ -66,6 +66,8 @@ REFRESH_RETRY_AFTER = 60  # sec before retrying a failed refresh, when Auth0 did
 # --- real-time push (Azure SignalR; see resideo-api-spec.md §9) ---------------
 # Also moved with the API: was ds-notification-service.prod.titans.cloud/Hub/negotiate.
 SIGNALR_NEGOTIATE_URL = f"{API_BASE_URL}/ds-notification-service/Hub/negotiate?negotiateVersion=1"
+# Where the negotiate answer may send us: Azure SignalR, the only place it has pointed.
+SIGNALR_HOST_SUFFIX = ".service.signalr.net"
 SIGNALR_RECORD_SEPARATOR = "\x1e"  # SignalR frame delimiter
 SIGNALR_HANDSHAKE = {"protocol": "json", "version": 1}
 SIGNALR_PING_INTERVAL = 15  # seconds — own keepalive ping {"type":6}

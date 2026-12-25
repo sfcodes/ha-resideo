@@ -267,6 +267,43 @@ async def test_a_negotiate_answer_that_is_no_json_object_is_an_api_error(session
             await client.async_signalr_negotiate()
 
 
+AZURE_URL = "https://example.service.signalr.net/client/?hub=h"
+
+
+async def test_negotiate_follows_the_answer_to_azure_signalr(session) -> None:
+    client = _fresh_client(session)
+    with aioresponses() as m:
+        m.post(SIGNALR_NEGOTIATE_URL, payload={"url": AZURE_URL, "accessToken": "made-up-jwt"})
+        m.post(
+            "https://example.service.signalr.net/client/negotiate?hub=h",
+            payload={"connectionToken": "made-up-id"},
+        )
+        negotiated = await client.async_signalr_negotiate()
+    assert negotiated["wss_url"].startswith("wss://example.service.signalr.net/client/?hub=h&id=")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.service.signalr.net/client/?hub=h",  # the token would travel in clear
+        "https://192.168.1.1/client/?hub=h",
+        "https://example.service.signalr.net.example.com/client/?hub=h",
+        "https://example.service.signalr.net@192.168.1.1/client/?hub=h",
+        "https://example.service.signalr.net/reboot#",  # cuts off the path appended to it
+        5,
+    ],
+)
+async def test_negotiate_goes_nowhere_but_azure_signalr(session, url) -> None:
+    """The answer names the address Home Assistant connects to next, from inside the home
+    network. Anywhere else, no request is made."""
+    client = _fresh_client(session)
+    with aioresponses() as m:
+        m.post(SIGNALR_NEGOTIATE_URL, payload={"url": url, "accessToken": "made-up-jwt"})
+        with pytest.raises(ResideoApiError):
+            await client.async_signalr_negotiate()
+        assert len(m.requests) == 1
+
+
 # Resideo's edge answers a refused request with this, verbatim — captured live from
 # api.resideo.com, which has served it for every /ris-public-api/* call since Sept 2026.
 MAINTENANCE_BODY = {

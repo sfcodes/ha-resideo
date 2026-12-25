@@ -23,6 +23,7 @@ from typing import Any
 from urllib.parse import quote
 
 import aiohttp
+from yarl import URL
 
 from .auth import ResideoAuth
 from .const import (
@@ -33,6 +34,7 @@ from .const import (
     OCP_APIM_SUBSCRIPTION_KEY,
     REQUEST_TIMEOUT,
     SETPOINT_PERMANENT_HOLD,
+    SIGNALR_HOST_SUFFIX,
     SIGNALR_NEGOTIATE_URL,
     THERMOSTAT_V1,
     THERMOSTAT_V2,
@@ -74,6 +76,23 @@ _LOGGER = logging.getLogger(__name__)
 # messages name the route instead: both end up in logs and on the integration's card, which
 # people paste into public issues.
 _MAC_IN_PATH = re.compile(r"(?<=/)[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")
+
+
+def _is_signalr_url(url: object) -> bool:
+    """Whether a negotiate answer's URL is an https address on Azure SignalR, and all of it is
+    sent: a fragment would cut off the path this client appends."""
+    if not isinstance(url, str):
+        return False
+    try:
+        parsed = URL(url)
+    except (ValueError, TypeError):
+        return False
+    return (
+        parsed.scheme == "https"
+        and (parsed.host or "").endswith(SIGNALR_HOST_SUFFIX)
+        and not parsed.fragment
+        and "#" not in url
+    )
 
 
 def _route(url: str) -> str:
@@ -299,6 +318,10 @@ class ResideoClient:
         azure_jwt = hub.get("accessToken")
         if not base_url or not azure_jwt:
             raise ResideoApiError("SignalR negotiate returned no url/accessToken", body=hub)
+        if not _is_signalr_url(base_url):
+            # The answer picks an address that Home Assistant then POSTs to and opens a socket
+            # to, from inside the home network. It is followed to Azure SignalR and nowhere else.
+            raise ResideoApiError("SignalR negotiate named a host that is not Azure SignalR")
         # Step 2: insert 'negotiate' before the query string (.../client/?q -> .../client/negotiate?q).
         pre, _, query = base_url.partition("?")
         azure_neg_url = f"{pre}negotiate?{query}" if query else f"{pre}negotiate"
@@ -321,6 +344,7 @@ class ResideoClient:
                 headers=headers,
                 data=b"",
                 timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                allow_redirects=False,  # or a redirect would pick the address instead
             )
         except (aiohttp.ClientError, TimeoutError) as err:
             raise ResideoConnectionError(f"Azure SignalR negotiate failed: {err}") from err
