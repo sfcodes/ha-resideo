@@ -157,8 +157,11 @@ def home_api(home: dict[str, Any]) -> AsyncMock:
     """A Resideo facade mock serving one home's snapshots (see ``tests/homes``).
 
     A home has no MACs or ids left in it, so each device gets a stand-in MAC and the account
-    graph is rebuilt around them from what the home does keep: every device's model and kind.
-    The thermostats' MACs are left on ``api.macs``, in the order of the home's ``devices``.
+    graph is rebuilt around them from what the home does keep: every device's model, kind and
+    product family. The thermostats' MACs are left on ``api.macs``, and what the home captured
+    for each on ``api.captured``. A home's ``devices`` are the ones the version that recorded it
+    took for thermostats, so one recorded before a device stopped being treated as one still
+    holds that device's snapshots; nothing asks for them.
     """
     data = home["data"]
     # Homes downloaded before the kinds were kept list their thermostats and nothing else.
@@ -166,6 +169,11 @@ def home_api(home: dict[str, Any]) -> AsyncMock:
         {"model": None, "kind": "LyricThermostatDevice", "supported": True}
     ] * len(data["devices"])
     macs = [f"AABBCCDDEE{index:02X}" for index in range(len(known))]
+    # The family sits in the home's own account graph, device for device in the same order.
+    families = [
+        device["productFamily"]
+        for device in ResideoClient.iter_devices(data.get("account") or {})
+    ] or [None] * len(known)
     accounts = {
         "data": {
             "countryCode": ((data.get("account") or {}).get("data") or {}).get("countryCode"),
@@ -182,13 +190,14 @@ def home_api(home: dict[str, Any]) -> AsyncMock:
                                         "device": {
                                             "deviceId": mac,
                                             "globalDeviceType": device["model"],
+                                            "product": {"productFamily": family},
                                             "id": base64.b64encode(
                                                 f"{device['kind']}:{mac}".encode()
                                             ).decode(),
                                         },
                                     }
-                                    for index, (mac, device) in enumerate(
-                                        zip(macs, known, strict=True)
+                                    for index, (mac, device, family) in enumerate(
+                                        zip(macs, known, families, strict=True)
                                     )
                                 ],
                             }
@@ -198,12 +207,18 @@ def home_api(home: dict[str, Any]) -> AsyncMock:
             ],
         }
     }
-    thermostats = [mac for mac, device in zip(macs, known, strict=True) if device["supported"]]
-    snapshots = dict(zip(thermostats, data["devices"], strict=True))
+    recorded = [mac for mac, device in zip(macs, known, strict=True) if device["supported"]]
+    snapshots = dict(zip(recorded, data["devices"], strict=True))
+    thermostats = [
+        device.mac
+        for device in map(ResideoAccountDevice, ResideoClient.iter_devices(accounts))
+        if device.is_thermostat and device.mac in snapshots
+    ]
 
     api = AsyncMock(spec=Resideo)
     api.refresh_token = "refresh-token"
     api.macs = thermostats
+    api.captured = {mac: snapshots[mac] for mac in thermostats}
     api.async_get_accounts.side_effect = lambda: deepcopy(accounts)
     api.async_get_device.side_effect = lambda mac: ResideoThermostat(
         deepcopy(snapshots[mac]["shadow"])

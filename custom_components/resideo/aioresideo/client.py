@@ -565,7 +565,7 @@ class ResideoClient:
         """Walk the consumer account graph and return flattened device dicts.
 
         Ported from ``spikes/resideo_consumer.py``. Each dict: name, location, deviceId
-        (= MAC), globalDeviceType, globalId, consumerDeviceId.
+        (= MAC), globalDeviceType, productFamily, globalId, consumerDeviceId.
         """
         out: list[dict[str, Any]] = []
         data = accounts.get("data", {}) or {}
@@ -580,6 +580,7 @@ class ResideoClient:
                             "location": loc.get("name"),
                             "deviceId": dev.get("deviceId"),
                             "globalDeviceType": dev.get("globalDeviceType"),
+                            "productFamily": (dev.get("product") or {}).get("productFamily"),
                             "globalId": dev.get("id"),
                             "consumerDeviceId": cd.get("id"),
                         }

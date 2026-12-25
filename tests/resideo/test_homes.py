@@ -49,7 +49,7 @@ async def _replay(
     await setup_integration(hass, entry, api)
     assert entry.state is ConfigEntryState.LOADED
 
-    for mac, device in zip(api.macs, home["data"]["devices"], strict=True):
+    for mac, device in api.captured.items():
         for name, value in captured_pushes(device):
             api.streams[0].on_event(ResideoLiveFeed(mac, name, value))
     await advance_time(hass, 4)  # the resync the unmerged ones asked for

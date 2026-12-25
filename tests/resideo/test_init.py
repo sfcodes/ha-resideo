@@ -22,8 +22,9 @@ from custom_components.resideo.const import (
     CONF_REFRESH_TOKEN,
     DOMAIN,
 )
+from tests.homes import load_home
 
-from .conftest import MAC, FakeStream, eid, setup_integration
+from .conftest import MAC, FakeStream, eid, home_api, setup_integration
 
 # Verbatim from api.resideo.com, which has answered every consumer call with this since
 # Resideo retired that host in Sept 2026.
@@ -116,6 +117,27 @@ async def test_no_supported_thermostats_fails_setup_listing_devices(
     assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
     assert "No supported thermostats" in mock_config_entry.reason
     assert "OneLink_SC (SmokeDetectorDevice)" in mock_config_entry.reason
+
+
+async def test_smoke_alarms_are_not_set_up_as_thermostats(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """The cloud files an SC5 alarm under a thermostat's kind; its product family tells them apart."""
+    home = load_home("s1000-eim-sc5-alarms")
+    in_account = [(d["model"], d["kind"]) for d in home["data"]["account_devices"]]
+    assert in_account == [("Citadel_SC5", "LyricThermostatDevice")] * 3 + [
+        ("Denali_S1000", "LyricThermostatDevice")
+    ]
+    api = home_api(home)
+
+    await setup_integration(hass, mock_config_entry, api)
+
+    (mac,) = api.macs
+    assert hass.states.async_entity_ids("climate") == [eid(hass, "climate", f"{mac}_climate")]
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), mock_config_entry.entry_id)
+    assert len([d for d in devices if d.via_device_id is None]) == 1
+    # Nothing is read for an alarm: each read was four requests that came back empty.
+    assert {call.args[0] for call in api.async_get_device.call_args_list} == {mac}
 
 
 async def test_empty_account_fails_setup_with_platform_hint(

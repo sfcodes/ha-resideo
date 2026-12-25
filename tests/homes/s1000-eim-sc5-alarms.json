@@ -1,0 +1,894 @@
+{
+  "home": {
+    "integration_version": "0.4.0",
+    "home_assistant_version": "2026.12.0",
+    "name": "s1000-eim-sc5-alarms",
+    "hardware": "Denali_S1000 thermostat with an equipment interface module and 2 RedLINK indoor sensors; three First Alert SC5 smoke and carbon monoxide alarms (Citadel_SC5)"
+  },
+  "data": {
+    "account": {
+      "data": {
+        "id": "**REDACTED**",
+        "firstName": "**REDACTED**",
+        "lastName": "**REDACTED**",
+        "contactEmail": "**REDACTED**",
+        "primaryPhoneNumber": "**REDACTED**",
+        "countryCode": "CA",
+        "locale": "en_US",
+        "consumerUsers": [
+          {
+            "id": "**REDACTED**",
+            "role": "ADMIN",
+            "consumerAccount": {
+              "id": "**REDACTED**",
+              "consumerAccountClassification": "RESIDENTIAL",
+              "locations": [
+                {
+                  "id": "**REDACTED**",
+                  "name": "**REDACTED**",
+                  "consumerAccountId": "**REDACTED**",
+                  "address": "**REDACTED**",
+                  "geoCoordinate": "**REDACTED**",
+                  "consumerDevices": [
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "SC5 Smoke/CO Detector",
+                          "productCategories": [
+                            "SAFETY"
+                          ],
+                          "productFamily": "SmokeDetector",
+                          "productPlatform": "Citadel"
+                        },
+                        "globalDeviceType": "Citadel_SC5"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    },
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "SC5 Smoke/CO Detector",
+                          "productCategories": [
+                            "SAFETY"
+                          ],
+                          "productFamily": "SmokeDetector",
+                          "productPlatform": "Citadel"
+                        },
+                        "globalDeviceType": "Citadel_SC5"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    },
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "SC5 Smoke/CO Detector",
+                          "productCategories": [
+                            "SAFETY"
+                          ],
+                          "productFamily": "SmokeDetector",
+                          "productPlatform": "Citadel"
+                        },
+                        "globalDeviceType": "Citadel_SC5"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    },
+                    {
+                      "id": "**REDACTED**",
+                      "name": "**REDACTED**",
+                      "consumerDeviceLocationId": "**REDACTED**",
+                      "device": {
+                        "id": "**REDACTED**",
+                        "deviceId": "**REDACTED**",
+                        "product": {
+                          "productName": "ElitePro S1000 Thermostat",
+                          "productCategories": [
+                            "AIR"
+                          ],
+                          "productFamily": "Thermostat",
+                          "productPlatform": "Denali"
+                        },
+                        "globalDeviceType": "Denali_S1000"
+                      },
+                      "createdAt": "**REDACTED**",
+                      "updatedAt": "**REDACTED**",
+                      "compositionMode": "STANDALONE"
+                    }
+                  ],
+                  "weatherLocationId": "**REDACTED**",
+                  "timeZone": "America/Edmonton",
+                  "isConfirmed": false
+                }
+              ]
+            }
+          }
+        ],
+        "pendingServices": [],
+        "consentRequired": false
+      },
+      "errors": []
+    },
+    "account_devices": [
+      {
+        "model": "Citadel_SC5",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      },
+      {
+        "model": "Citadel_SC5",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      },
+      {
+        "model": "Citadel_SC5",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      },
+      {
+        "model": "Denali_S1000",
+        "kind": "LyricThermostatDevice",
+        "supported": true
+      }
+    ],
+    "capture_since": "2026-12-07T21:30:58.568+00:00",
+    "devices": [
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DataSyncInfo": {
+              "State": "NotStarted"
+            },
+            "Online": true,
+            "ThermostatFaults": [],
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-12-07T19:17:39.469+00:00",
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {},
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "SystemSwitchCapabilities": [],
+            "MinimumBackLightIntensity": 1,
+            "AllowedAdaptiveRecoveryModes": [],
+            "SupportedCapabilities": [],
+            "TemperatureUnitsWritable": false
+          },
+          "Desired": {}
+        },
+        "priority": {},
+        "pushes": {},
+        "writes": [],
+        "drift": {
+          "pushes_merged_since_read": 0,
+          "shadow": [],
+          "rooms": []
+        }
+      },
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DataSyncInfo": {
+              "State": "NotStarted"
+            },
+            "Online": true,
+            "ThermostatFaults": [],
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-11-27T14:23:31.176+00:00",
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {},
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "SystemSwitchCapabilities": [],
+            "MinimumBackLightIntensity": 1,
+            "AllowedAdaptiveRecoveryModes": [],
+            "SupportedCapabilities": [],
+            "TemperatureUnitsWritable": false
+          },
+          "Desired": {}
+        },
+        "priority": {},
+        "pushes": {},
+        "writes": [],
+        "drift": {
+          "pushes_merged_since_read": 0,
+          "shadow": [],
+          "rooms": []
+        }
+      },
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DataSyncInfo": {
+              "State": "NotStarted"
+            },
+            "Online": true,
+            "ThermostatFaults": [],
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-12-07T18:34:03.979+00:00",
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {},
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "SystemSwitchCapabilities": [],
+            "MinimumBackLightIntensity": 1,
+            "AllowedAdaptiveRecoveryModes": [],
+            "SupportedCapabilities": [],
+            "TemperatureUnitsWritable": false
+          },
+          "Desired": {}
+        },
+        "priority": {},
+        "pushes": {},
+        "writes": [],
+        "drift": {
+          "pushes_merged_since_read": 0,
+          "shadow": [],
+          "rooms": []
+        }
+      },
+      {
+        "shadow": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "DeviceName": "**REDACTED**",
+            "DataSyncInfo": {
+              "State": "Completed",
+              "TransactionId": "dg_C4VJ3QFzGly3j"
+            },
+            "SystemSwitch": "Heat",
+            "HeatCoolMode": "Heat",
+            "Setpoint": {
+              "SetpointStatus": "NoHold",
+              "HeatSetpoint": 68.0,
+              "CoolSetpoint": 69.8,
+              "NextPeriodTime": "20:30:00",
+              "FanSwitch": {
+                "Position": "Circulate"
+              }
+            },
+            "DisplayedIndoorTemperature": 68.0,
+            "DisplayedOutdoorTemperature": 7.0,
+            "DisplayedIndoorHumidity": 30,
+            "DisplayedOutdoorHumidity": 31,
+            "FanSwitch": {
+              "Position": "Circulate"
+            },
+            "FanReq": 1,
+            "OperationStatus": {
+              "Mode": "Heat",
+              "FanRequest": true,
+              "CirculationFanRequest": false
+            },
+            "HeatAndCoolDemand": {
+              "CurrentStage": 1,
+              "Demand": 47,
+              "Mode": "Heat",
+              "StagesOn": [
+                true,
+                false,
+                false,
+                false,
+                false,
+                false
+              ],
+              "FanRequest": true,
+              "CirculationFanRequest": false
+            },
+            "VacationHold": {
+              "Enabled": false
+            },
+            "VentilationTimer": 0,
+            "FeelsLikeEnabled": false,
+            "ActiveAdaptiveRecoveryMode": "AdaptiveIntelligentRecovery",
+            "IsAdaptiveRecoveryActive": false,
+            "ScheduleEnabled": true,
+            "Online": true,
+            "ThermostatFaults": [],
+            "BackLightState": "Active",
+            "CurrentSchedulePeriod": {
+              "Day": "Monday",
+              "Period": "Home"
+            },
+            "ScheduleType": {
+              "ScheduleType": "Timed",
+              "ScheduleSubtype": "NA"
+            },
+            "DemandResponseState": {
+              "EventId": -1,
+              "AffectedDevices": [
+                "Hvac"
+              ],
+              "IsOptOutable": false,
+              "IsLocallyOptOutable": true,
+              "OptedOut": false,
+              "Phases": [],
+              "CurrentDrEventState": "NotStarted"
+            },
+            "CurrentPriorityType": "PickARoom",
+            "VentilationBoostTimer": 0,
+            "CurrentLanguage": "English",
+            "InbuiltSensorState": {
+              "RoomId": 0,
+              "RoomName": "**REDACTED**"
+            },
+            "RegistrationDate": "**REDACTED**",
+            "LastConnectivityStatusChange": "2026-11-27T14:04:19.133+00:00",
+            "AirFilterReminders": {
+              "1": {
+                "RemainingDays": 0,
+                "IsAlertRaised": false
+              }
+            },
+            "FanReqReasons": [
+              "HeatingOrCoolingStagesOn"
+            ],
+            "FirmwareSystem": {
+              "SwPackage": "01.3605.680",
+              "ImageStateResponse": {
+                "Status": "Valid",
+                "Reason": "System operating normally"
+              },
+              "LastCheckedResponse": {
+                "Time": "2026-12-07T18:13:10.000+00:00",
+                "Status": "No error"
+              },
+              "LastUpdated": "2026-06-22T20:03:19.000+00:00"
+            },
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": [
+                {
+                  "AccessoryIndex": 0,
+                  "AccessoryType": "Thermostat",
+                  "ConnectionMethod": "WI",
+                  "Name": "**REDACTED**",
+                  "Model": "Unknown OS",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "01.3605.680",
+                  "HardwareRevision": "DENALI_TSTAT-001",
+                  "RssiAverage": -57
+                },
+                {
+                  "AccessoryIndex": 1,
+                  "AccessoryType": "EquipmentInterfaceModule",
+                  "ConnectionMethod": "RL",
+                  "Name": "**REDACTED**",
+                  "Model": "4353",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "1.2.1.0",
+                  "HardwareRevision": "Status0C1001"
+                },
+                {
+                  "AccessoryIndex": 2,
+                  "AccessoryType": "IndoorAirSensor",
+                  "ConnectionMethod": "RL",
+                  "Name": "**REDACTED**",
+                  "Model": "4354",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "2.1.5.0",
+                  "HardwareRevision": "tus",
+                  "BatteryStatus": "Ok",
+                  "RssiAverage": -43
+                },
+                {
+                  "AccessoryIndex": 3,
+                  "AccessoryType": "IndoorAirSensor",
+                  "ConnectionMethod": "RL",
+                  "Name": "**REDACTED**",
+                  "Model": "4354",
+                  "SerialNumber": "**REDACTED**",
+                  "SoftwareRevision": "2.1.5.0",
+                  "HardwareRevision": "tus",
+                  "BatteryStatus": "Ok",
+                  "RssiAverage": -53
+                }
+              ]
+            },
+            "ThermostatDhwZone": {}
+          },
+          "Desired": {
+            "ZoneData": {
+              "ZoneValues": {},
+              "ZoneAttributes": {},
+              "ZoneSummary": {}
+            },
+            "ZoneAccessories": {
+              "ZoneAccessories": []
+            },
+            "ThermostatDhwZone": {}
+          }
+        },
+        "rooms": {
+          "DeviceId": "**REDACTED**",
+          "GroupId": 0,
+          "GroupName": "**REDACTED**",
+          "Rooms": [
+            {
+              "Id": 0,
+              "Name": "**REDACTED**",
+              "Type": "Other",
+              "OverallMotion": false,
+              "Accessories": [
+                {
+                  "AccessoryId": 0,
+                  "AccessoryAttribute": {
+                    "Type": "Thermostat",
+                    "ConnectionMethod": "WI",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "Unknown OS",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "01.3605.680",
+                    "HardwareRevision": "DENALI_TSTAT-001"
+                  },
+                  "AccessoryValue": {
+                    "IndoorHumidity": 34,
+                    "MotionDet": false,
+                    "OccupancyDet": false,
+                    "IndoorTemperature": 68.0,
+                    "ExcludeMotion": false,
+                    "Status": "Ok",
+                    "RssiAverage": -57,
+                    "PollutantLevels": [],
+                    "TemperatureActual": 68.07
+                  }
+                },
+                {
+                  "AccessoryId": 1,
+                  "AccessoryAttribute": {
+                    "Type": "EquipmentInterfaceModule",
+                    "ConnectionMethod": "RL",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "4353",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "1.2.1.0",
+                    "HardwareRevision": "Status0C1001"
+                  },
+                  "AccessoryValue": {
+                    "Status": "Ok",
+                    "PollutantLevels": []
+                  }
+                }
+              ],
+              "AvgTemperature": 68.0,
+              "AvgHumidity": 34.0
+            },
+            {
+              "Id": 1,
+              "Name": "**REDACTED**",
+              "Type": "Bedroom",
+              "OverallMotion": false,
+              "Accessories": [
+                {
+                  "AccessoryId": 2,
+                  "AccessoryAttribute": {
+                    "Type": "IndoorAirSensor",
+                    "ConnectionMethod": "RL",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "4354",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "2.1.5.0",
+                    "HardwareRevision": "tus"
+                  },
+                  "AccessoryValue": {
+                    "IndoorHumidity": 30,
+                    "MotionDet": false,
+                    "OccupancyDet": false,
+                    "IndoorTemperature": 68.0,
+                    "ExcludeTemp": false,
+                    "ExcludeMotion": true,
+                    "OccupancySensitivity": "Medium",
+                    "OccupancyTimeout": 0,
+                    "Status": "Ok",
+                    "BatteryStatus": "Ok",
+                    "RssiAverage": -43,
+                    "PollutantLevels": [],
+                    "TemperatureActual": 67.891
+                  }
+                }
+              ],
+              "AvgTemperature": 68.0,
+              "AvgHumidity": 30.0
+            },
+            {
+              "Id": 2,
+              "Name": "**REDACTED**",
+              "Type": "Bedroom",
+              "OverallMotion": false,
+              "Accessories": [
+                {
+                  "AccessoryId": 3,
+                  "AccessoryAttribute": {
+                    "Type": "IndoorAirSensor",
+                    "ConnectionMethod": "RL",
+                    "Name": "**REDACTED**",
+                    "UserChangeEnable": false,
+                    "Model": "4354",
+                    "SerialNumber": "**REDACTED**",
+                    "SoftwareRevision": "2.1.5.0",
+                    "HardwareRevision": "tus"
+                  },
+                  "AccessoryValue": {
+                    "IndoorHumidity": 33,
+                    "MotionDet": false,
+                    "OccupancyDet": false,
+                    "IndoorTemperature": 65.3,
+                    "ExcludeTemp": false,
+                    "ExcludeMotion": true,
+                    "OccupancySensitivity": "Medium",
+                    "OccupancyTimeout": 0,
+                    "Status": "Ok",
+                    "BatteryStatus": "Ok",
+                    "RssiAverage": -53,
+                    "PollutantLevels": [],
+                    "TemperatureActual": 65.461
+                  }
+                }
+              ],
+              "AvgTemperature": 65.297,
+              "AvgHumidity": 33.0
+            }
+          ]
+        },
+        "configuration": {
+          "DeviceId": "**REDACTED**",
+          "Reported": {
+            "FanSwitchCapabilities": {
+              "Positions": [
+                "On",
+                "Auto",
+                "Circulate"
+              ],
+              "MaxSpeed": 1
+            },
+            "SystemSwitchCapabilities": [
+              "EmergencyHeat",
+              "Heat",
+              "Off",
+              "Cool",
+              "Auto"
+            ],
+            "MinimumCoolSetpointAllowed": 59.0,
+            "MaximumCoolSetpointAllowed": 89.6,
+            "MinimumHeatSetpointAllowed": 50.0,
+            "MaximumHeatSetpointAllowed": 80.6,
+            "SetpointDeadband": 0.0,
+            "CommercialConfiguration": false,
+            "BackLightIntensity": 10,
+            "MaximumBackLightIntensity": 10,
+            "MinimumBackLightIntensity": 0,
+            "AllowedAdaptiveRecoveryModes": [
+              "None",
+              "AdaptiveIntelligentRecovery"
+            ],
+            "TemperatureUnits": "C",
+            "SupportedCapabilities": [
+              "AccessoryValues",
+              "AirFilterTimer",
+              "BackLight",
+              "DehumidificationTimer",
+              "Fan",
+              "FeelsLike",
+              "FaultThresholds",
+              "HumidificationTimer",
+              "Groups",
+              "Matter",
+              "Rooms",
+              "PeriodNames",
+              "AdaptiveIntellegentRecovery",
+              "SensorSchedule",
+              "SetUpConfiguration",
+              "VentilationBoostTimer",
+              "VentilationTimer",
+              "FreezeProtection",
+              "AwayModeOverride",
+              "TemperatureControl",
+              "RemoteChangeAllowedSetpoint",
+              "RemoteChangeActivatableBackLightIntensity",
+              "AutoCapableBackLightIntensity"
+            ],
+            "ScheduleCapabilities": {
+              "AvailableScheduleTypes": [
+                "None",
+                "Geofenced",
+                "GeofencedWithSleep",
+                "TimedNorthAmerica"
+              ],
+              "SchedulableFan": true,
+              "SchedulableSysSwitchOff": false
+            },
+            "AllowedTimeIncrements": 15,
+            "SystemConfiguration": {
+              "HeatingSystem": "CompressorHeat",
+              "HeatingStages": 2,
+              "CoolingSystem": "CompressorCool",
+              "CoolingStages": 1
+            },
+            "MaximumAllowedRoomsPerGroup": 20,
+            "MaximumGroupsPerGroupOfGroupsAllowed": 15,
+            "MaximumAllowedRooms": 20,
+            "MaximumAccessoriesPerRoom": 4,
+            "MaximumAllowedGroups": 1,
+            "FreezeProtection": {
+              "Configured": false,
+              "Active": false,
+              "LowLimitDegrees": 0
+            },
+            "TemperatureUnitsWritable": false,
+            "Backlight": {
+              "Active": 10,
+              "Inactive": 10,
+              "RemoteChangeIndication": false,
+              "AutoBacklightLevel": true,
+              "AutoLevel": 5
+            },
+            "BacklightCapability": {
+              "Active": {
+                "Minimum": 1,
+                "Maximum": 10
+              },
+              "Inactive": {
+                "Minimum": 0,
+                "Maximum": 10
+              }
+            },
+            "AirFilterReminders": {
+              "1": {
+                "IsCalendarDays": false,
+                "IsReminderEnabled": false,
+                "RestartDays": 0
+              }
+            },
+            "Matter": {
+              "CommissioningStatus": "Commissioned",
+              "VendorId": 4890,
+              "ProductId": 5056,
+              "CustomFlowFlag": 1,
+              "DiscoveryCapabilitiesBitmask": 4,
+              "DiscriminatorValue": "**REDACTED**",
+              "Fabrics": [
+                {
+                  "VendorId": 24582,
+                  "Label": "**REDACTED**"
+                },
+                {
+                  "VendorId": 4939,
+                  "Label": "**REDACTED**"
+                }
+              ]
+            },
+            "DisplayConfiguration": {
+              "IdleScreenConfiguration": {
+                "MaximumAllowedSetting": 9,
+                "CurrentSetting": 7,
+                "MaximumAllowedColorSetting": 7,
+                "CurrentColorSetting": 22,
+                "MotionTriggerToHomeScreen": true
+              }
+            },
+            "AwayModeOverride": false,
+            "DealerInformation": "**REDACTED**",
+            "FaultThresholds": {
+              "ZoneEnablesTemperature": {},
+              "ZoneEnablesHumidity": {}
+            }
+          },
+          "Desired": {}
+        },
+        "priority": {
+          "DeviceId": "**REDACTED**",
+          "PriorityStatus": "NoHold",
+          "Priority": {
+            "PriorityType": "PickARoom",
+            "SelectedRooms": [
+              1
+            ],
+            "Rooms": [
+              {
+                "Id": 0,
+                "Name": "**REDACTED**",
+                "AvgTemperature": 68.0,
+                "AvgHumidity": 34.0,
+                "OverallMotion": false,
+                "Accessories": [
+                  {
+                    "Id": 0,
+                    "SensorType": "Thermostat",
+                    "ExcludeMotion": false,
+                    "Temperature": 68.0,
+                    "Status": "Ok",
+                    "DetectMotion": false
+                  },
+                  {
+                    "Id": 1,
+                    "SensorType": "EquipmentInterfaceModule",
+                    "Status": "Ok"
+                  }
+                ]
+              },
+              {
+                "Id": 1,
+                "Name": "**REDACTED**",
+                "AvgTemperature": 68.0,
+                "AvgHumidity": 30.0,
+                "OverallMotion": false,
+                "Accessories": [
+                  {
+                    "Id": 2,
+                    "SensorType": "IndoorAirSensor",
+                    "ExcludeTemperature": false,
+                    "ExcludeMotion": true,
+                    "Temperature": 68.0,
+                    "Status": "Ok",
+                    "DetectMotion": false
+                  }
+                ]
+              },
+              {
+                "Id": 2,
+                "Name": "**REDACTED**",
+                "AvgTemperature": 65.297,
+                "AvgHumidity": 33.0,
+                "OverallMotion": false,
+                "Accessories": [
+                  {
+                    "Id": 3,
+                    "SensorType": "IndoorAirSensor",
+                    "ExcludeTemperature": false,
+                    "ExcludeMotion": true,
+                    "Temperature": 65.3,
+                    "Status": "Ok",
+                    "DetectMotion": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "pushes": {},
+        "writes": [],
+        "drift": {
+          "pushes_merged_since_read": 0,
+          "shadow": [
+            {
+              "path": "Reported.FanReq",
+              "held": 1,
+              "cloud": 0
+            },
+            {
+              "path": "Reported.FanReqReasons",
+              "held": [
+                "HeatingOrCoolingStagesOn"
+              ]
+            },
+            {
+              "path": "Reported.HeatAndCoolDemand.CurrentStage",
+              "held": 1,
+              "cloud": 0
+            },
+            {
+              "path": "Reported.HeatAndCoolDemand.Demand",
+              "held": 47,
+              "cloud": 49
+            },
+            {
+              "path": "Reported.HeatAndCoolDemand.FanRequest",
+              "held": true,
+              "cloud": false
+            },
+            {
+              "path": "Reported.HeatAndCoolDemand.StagesOn[0]",
+              "held": true,
+              "cloud": false
+            },
+            {
+              "path": "Reported.OperationStatus.FanRequest",
+              "held": true,
+              "cloud": false
+            },
+            {
+              "path": "Reported.OperationStatus.Mode",
+              "held": "Heat",
+              "cloud": "EquipmentOff"
+            }
+          ],
+          "rooms": []
+        }
+      }
+    ]
+  }
+}

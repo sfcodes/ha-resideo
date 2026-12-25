@@ -7,6 +7,12 @@ from dataclasses import dataclass
 
 from .base import ResideoBaseObject
 
+# Product families the cloud files under a thermostat's kind that are not thermostats. One home
+# (s1000-eim-sc5-alarms) has three SC5 smoke and CO alarms whose global id decodes to
+# ``LyricThermostatDevice`` like the thermostat beside them; their shadow holds no zone and their
+# configuration no system switch, so each came up as a thermostat with nothing in it.
+_NOT_A_THERMOSTAT = frozenset({"SmokeDetector"})
+
 
 @dataclass(frozen=True)
 class ResideoLocation:
@@ -29,9 +35,11 @@ class ResideoAccountDevice(ResideoBaseObject):
       device endpoints key on.
     - ``global_id`` is a base64 GraphQL global id of the form ``base64("<Type>:<id>")`` —
       e.g. decoding ``THlyaWNU…`` yields ``LyricThermostatDevice:A0B1C2D3E4F5``.
-    - ``device_kind`` is that decoded ``<Type>`` and is the **reliable** device-class signal;
+    - ``device_kind`` is that decoded ``<Type>`` and is the device-class signal;
       ``global_device_type`` is only a model name (e.g. ``Denali_S1200``) that does *not*
       contain "thermostat", so it can't be relied on alone.
+    - ``product_family`` is what the product is sold as, and overrules the kind where the two
+      disagree: an SC5 alarm is a ``LyricThermostatDevice`` of the family ``SmokeDetector``.
     """
 
     @property
@@ -58,6 +66,11 @@ class ResideoAccountDevice(ResideoBaseObject):
     model = global_device_type
 
     @property
+    def product_family(self) -> str | None:
+        """``product.productFamily``: ``Thermostat`` on every thermostat captured so far."""
+        return self.attributes.get("productFamily")
+
+    @property
     def global_id(self) -> str | None:
         """The raw (base64) GraphQL global id."""
         return self.attributes.get("globalId") or self.attributes.get("id")
@@ -77,6 +90,8 @@ class ResideoAccountDevice(ResideoBaseObject):
 
     @property
     def is_thermostat(self) -> bool:
+        if self.product_family in _NOT_A_THERMOSTAT:
+            return False
         kind = (self.device_kind or "").lower()
         gdt = (self.global_device_type or "").lower()
         return "thermostat" in kind or "thermostat" in gdt or "lyric" in gdt
