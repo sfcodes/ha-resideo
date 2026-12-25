@@ -6,6 +6,7 @@ HTTP is mocked at the aiohttp layer with ``aioresponses``; no live API is touche
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 
 import aiohttp
@@ -24,6 +25,7 @@ from custom_components.resideo.aioresideo.exceptions import (
     ResideoApiError,
     ResideoAuthError,
     ResideoConnectionError,
+    ResideoError,
     ResideoUnavailableError,
 )
 from tests.homes import load_home
@@ -204,6 +206,44 @@ async def test_client_error_maps_to_connection_error(session) -> None:
         m.get(DEVICE_URL, exception=aiohttp.ClientConnectionError("boom"))
         with pytest.raises(ResideoConnectionError):
             await client.get_device(MAC)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"status": 401},
+        {"status": 500},
+        {"status": 503},
+        {"exception": TimeoutError()},
+        {"exception": aiohttp.ClientConnectionError(f"no route to {DEVICE_URL}")},
+    ],
+)
+async def test_a_failed_request_names_the_route_not_the_mac(
+    session, caplog: pytest.LogCaptureFixture, answer: dict
+) -> None:
+    """The error text reaches the log and the integration's card; so does the debug line."""
+    client = _fresh_client(session)
+    caplog.set_level(logging.DEBUG)
+    with aioresponses() as m:
+        m.get(DEVICE_URL, repeat=True, **answer)
+        m.post(OAUTH_TOKEN_URL, payload={"access_token": "new", "expires_in": 3600})
+        with pytest.raises(ResideoError) as excinfo:
+            await client.get_device(MAC)
+    assert "/thermostats/{mac}" in str(excinfo.value)
+    assert MAC not in str(excinfo.value)
+    assert MAC not in caplog.text
+
+
+async def test_a_command_is_logged_without_the_mac(
+    session, caplog: pytest.LogCaptureFixture
+) -> None:
+    client = _fresh_client(session)
+    caplog.set_level(logging.DEBUG)
+    with aioresponses() as m:
+        m.put(f"{DEVICE_URL_V1}/coolSetpoint", status=202, payload={"TransactionId": "tx-1"})
+        await client.set_cool_setpoint(MAC, 74)
+    assert "command coolSetpoint" in caplog.text
+    assert MAC not in caplog.text
 
 
 async def test_api_error_carries_status_and_body(session) -> None:

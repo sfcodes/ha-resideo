@@ -6,6 +6,7 @@ import asyncio
 import base64
 from copy import deepcopy
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -78,6 +79,17 @@ async def test_change_confirm_failure_does_not_resync(
     )
     await advance_time(hass, 4)
     assert mock_api.async_get_device.call_count == 0
+
+
+async def test_a_rejected_change_is_logged_without_the_mac(
+    hass: HomeAssistant, init_integration, mock_api, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The warning is in the log at the default level, and logs are posted in issues."""
+    mock_api.streams[0].on_event(
+        ResideoChangeConfirm(MAC, "tx", "changeSetpoint", "AppInitiated", False)
+    )
+    assert "rejected change changeSetpoint (txn=tx) for thermostat 1" in caplog.text
+    assert MAC not in caplog.text
 
 
 async def test_unmerged_live_feed_schedules_resync(
@@ -274,6 +286,8 @@ async def test_all_devices_failing_marks_update_failed(
 
     assert not coordinator.last_update_success
     assert hass.states.get(temp).state == "unavailable"
+    # The text shown on the integration's card names the thermostat by its place.
+    assert str(coordinator.last_exception) == "thermostat 1: api down"
 
 
 async def test_remote_sensor_push_does_not_flap_thermostat(

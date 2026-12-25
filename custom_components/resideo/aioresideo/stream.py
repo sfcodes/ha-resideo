@@ -193,7 +193,7 @@ class ResideoStream:
             try:
                 await self._client.get_priority(mac)
             except ResideoError as err:
-                _LOGGER.debug("Feed activation /priority failed for %s: %s", mac, err)
+                _LOGGER.debug("Feed activation /priority failed: %s", err)
 
     async def _recv_loop(self) -> None:
         assert self._ws is not None

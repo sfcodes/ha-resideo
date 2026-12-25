@@ -15,6 +15,7 @@ import asyncio
 import inspect
 import json
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -68,6 +69,16 @@ class ResideoCommand:
 CommandCallback = Callable[[ResideoCommand], None]
 
 _LOGGER = logging.getLogger(__name__)
+
+# A thermostat is addressed by its MAC, as one segment of the path. Log lines and error
+# messages name the route instead: both end up in logs and on the integration's card, which
+# people paste into public issues.
+_MAC_IN_PATH = re.compile(r"(?<=/)[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")
+
+
+def _route(url: str) -> str:
+    """The URL with the thermostat's MAC replaced by ``{mac}``."""
+    return _MAC_IN_PATH.sub("{mac}", url)
 
 
 class ResideoClient:
@@ -182,6 +193,7 @@ class ResideoClient:
             "Ocp-Apim-Subscription-Key": OCP_APIM_SUBSCRIPTION_KEY,
             "User-Agent": APP_USER_AGENT,
         }
+        route = _route(url)
         try:
             resp = await self._session.request(
                 method,
@@ -192,23 +204,25 @@ class ResideoClient:
             )
         except (aiohttp.ClientError, TimeoutError) as err:
             # aiohttp raises bare TimeoutError (not a ClientError) on total-timeout expiry.
-            raise ResideoConnectionError(f"{method} {url} failed: {err}") from err
-        _LOGGER.debug("%s %s -> HTTP %s", method, url, resp.status)
+            raise ResideoConnectionError(
+                f"{method} {route} failed: {_route(str(err))}"
+            ) from err
+        _LOGGER.debug("%s %s -> HTTP %s", method, route, resp.status)
         try:
             if resp.status == 401 and _retry:
                 # Token may be stale; force a refresh and retry exactly once.
                 self._expires_at = 0.0
                 return await self._request(method, endpoint, _retry=False, **kwargs)
             if resp.status == 401:
-                raise ResideoAuthError(f"Unauthorized (401) for {method} {url}")
+                raise ResideoAuthError(f"Unauthorized (401) for {method} {route}")
             if not 200 <= resp.status < 300:
                 body = await self._safe_body(resp)
                 if resp.status == 503:
                     raise ResideoUnavailableError(
-                        f"{method} {url} -> 503", service_message=edge_message(body), body=body
+                        f"{method} {route} -> 503", service_message=edge_message(body), body=body
                     )
                 raise ResideoApiError(
-                    f"{method} {url} -> {resp.status}", status=resp.status, body=body
+                    f"{method} {route} -> {resp.status}", status=resp.status, body=body
                 )
             if resp.status == 204:
                 return None
@@ -220,7 +234,7 @@ class ResideoClient:
             except ValueError:
                 return text
         except TimeoutError as err:  # timed out while reading the body
-            raise ResideoConnectionError(f"{method} {url} read timed out") from err
+            raise ResideoConnectionError(f"{method} {route} read timed out") from err
         finally:
             await resp.release()
 
@@ -335,7 +349,7 @@ class ResideoClient:
         (2026-09-10). To test a route, send its current value back as a no-op instead.
         """
         payload = {**body, "ChannelId": DEFAULT_CHANNEL_ID}
-        _LOGGER.debug("command %s mac=%s body=%s", command, mac, payload)
+        _LOGGER.debug("command %s body=%s", command, payload)
         try:
             result = await self.put(THERMOSTAT_V1.format(mac=mac) + "/" + command, json=payload)
         except ResideoError as err:

@@ -174,13 +174,22 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
                 "Lyric integration for those."
             )
         _LOGGER.debug(
-            "Discovered %d thermostat(s) %s across %d location(s), account country %s",
+            "Discovered %d thermostat(s) across %d location(s), account country %s",
             len(self._macs),
-            self._macs,
             len(self._targets),
             self.country_code,
         )
         async_clear_unavailable(self.hass, self.config_entry)
+
+    def _label(self, mac: str) -> str:
+        """How a log line or an error names a thermostat: by its place in the account.
+
+        Never by its MAC. Warnings and the setup error reach the log and the integration's
+        card, and people paste both into public issues.
+        """
+        if mac in self._macs:
+            return f"thermostat {self._macs.index(mac) + 1}"
+        return "an unknown thermostat"
 
     async def _async_update_data(self) -> dict[str, ResideoDeviceData]:
         """Bootstrap / resync read (NOT a periodic poll).
@@ -205,7 +214,7 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             except (ResideoConnectionError, ResideoError) as err:
                 if isinstance(err, ResideoUnavailableError):
                     unavailable = err
-                failures.append(f"{mac}: {err}")
+                failures.append(f"{self._label(mac)}: {err}")
                 previous = (self.data or {}).get(mac)
                 if previous is not None:
                     result[mac] = previous
@@ -252,21 +261,21 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         except ResideoUnavailableError:
             raise
         except ResideoApiError as err:
-            _LOGGER.debug("No room sensors for %s (%s)", mac, err)
+            _LOGGER.debug("No room sensors for %s (%s)", self._label(mac), err)
             rooms = ResideoRooms({})
         try:
             configuration = await self.api.async_get_configuration(mac)
         except ResideoUnavailableError:
             raise
         except ResideoApiError as err:
-            _LOGGER.debug("No configuration for %s (%s)", mac, err)
+            _LOGGER.debug("No configuration for %s (%s)", self._label(mac), err)
             configuration = ResideoConfiguration({})
         try:
             priority = await self.api.async_get_priority(mac)
         except ResideoUnavailableError:
             raise
         except ResideoApiError as err:
-            _LOGGER.debug("No priority for %s (%s)", mac, err)
+            _LOGGER.debug("No priority for %s (%s)", self._label(mac), err)
             priority = ResideoPriority({})
         return ResideoDeviceData(
             thermostat=thermostat,
@@ -455,7 +464,7 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
                     "Resideo rejected change %s (txn=%s) for %s",
                     event.change_name,
                     event.transaction_id,
-                    event.device_id,
+                    self._label(event.device_id),
                 )
                 return
             _LOGGER.debug(
@@ -473,7 +482,12 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         self.capture.record_push(event)
         if not self.data:
             return
-        _LOGGER.debug("LiveFeed %s %s: %s", event.device_id, event.property_name, event.value)
+        _LOGGER.debug(
+            "LiveFeed %s %s: %s",
+            self._label(event.device_id),
+            event.property_name,
+            event.value,
+        )
         current = self.data.get(event.device_id)
         if current is None:
             return  # event for a device we don't track
