@@ -84,6 +84,10 @@ class ResideoUnavailableError(ResideoApiError):
         self.service_message = service_message
 
 
+# The longest explanation kept from an error body. The one seen so far has 76 characters.
+EDGE_MESSAGE_MAX = 200
+
+
 def edge_message(body: Any) -> str | None:
     """Resideo's own explanation out of an edge error body, if it carried one.
 
@@ -94,4 +98,10 @@ def edge_message(body: Any) -> str | None:
     if not isinstance(body, dict):
         return None
     message = body.get("message")
-    return message if isinstance(message, str) and message else None
+    if not isinstance(message, str):
+        return None
+    # One line of bounded length: it is shown to the user, and the sender is not us.
+    message = " ".join(message.split())
+    if len(message) > EDGE_MESSAGE_MAX:
+        message = message[: EDGE_MESSAGE_MAX - 1] + "…"
+    return message or None

@@ -13,10 +13,13 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.resideo import async_remove_config_entry_device
 from custom_components.resideo.aioresideo.exceptions import (
+    EDGE_MESSAGE_MAX,
     ResideoAuthError,
     ResideoConnectionError,
     ResideoUnavailableError,
+    edge_message,
 )
+from custom_components.resideo.availability import async_report_unavailable
 from custom_components.resideo.const import (
     CLOUD_UNAVAILABLE_ISSUE,
     CONF_REFRESH_TOKEN,
@@ -199,7 +202,36 @@ async def test_refused_cloud_retries_setup_and_raises_a_repair(
     issue = _issue(hass, mock_config_entry)
     assert issue is not None
     assert issue.translation_key == CLOUD_UNAVAILABLE_ISSUE
-    assert issue.translation_placeholders["message"] == RESIDEO_SAYS
+    # The card is rendered as Markdown, where a backslash before a mark shows the mark alone.
+    assert issue.translation_placeholders["message"] == RESIDEO_SAYS.replace(".", "\\.")
+
+
+async def test_the_repair_shows_resideos_words_as_text_not_as_markdown(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """The message comes from a server. It must not be able to put a heading or a link on a
+    card that reads as this integration's advice."""
+    mock_config_entry.add_to_hass(hass)
+    body = {
+        "statusCode": 503,
+        "message": "maintenance\n\n## Action required\n[Sign in again](https://example.com/login)",
+    }
+    err = ResideoUnavailableError("GET ... -> 503", service_message=edge_message(body))
+
+    async_report_unavailable(hass, mock_config_entry, err)
+
+    shown = _issue(hass, mock_config_entry).translation_placeholders["message"]
+    assert "\n" not in shown
+    assert shown == (
+        "maintenance \\#\\# Action required "
+        "\\[Sign in again\\]\\(https\\:\\/\\/example\\.com\\/login\\)"
+    )
+
+
+def test_an_edge_message_is_cut_to_a_bounded_length() -> None:
+    message = edge_message({"statusCode": 503, "message": "x" * 5000})
+    assert message is not None
+    assert len(message) == EDGE_MESSAGE_MAX
 
 
 def test_refusal_message_never_promises_recovery() -> None:

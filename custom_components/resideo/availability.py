@@ -14,6 +14,8 @@ module deliberately never promises that waiting will fix it.
 
 from __future__ import annotations
 
+import re
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
@@ -26,6 +28,8 @@ from .const import CLOUD_UNAVAILABLE_ISSUE, DOMAIN
 # any URL in a translated string (script/hassfest/translations.py, RE_URL).
 LEARN_MORE_URL = "https://github.com/sfcodes/ha-resideo/issues"
 
+_PUNCTUATION = re.compile(r"[!-/:-@\[-`{-~]")  # every ASCII punctuation mark
+
 
 def unavailable_reason(err: ResideoUnavailableError) -> str:
     """The one-line failure reason for the integration card and the log.
@@ -37,6 +41,17 @@ def unavailable_reason(err: ResideoUnavailableError) -> str:
     if err.service_message:
         return f'Resideo answered HTTP 503 for every request. Resideo says: "{err.service_message}"'
     return "Resideo answered HTTP 503 (service unavailable) for every request."
+
+
+def _as_plain_text(message: str) -> str:
+    """Resideo's words for the repair card, which the frontend renders as Markdown.
+
+    The text comes from a server, so it must not be able to put a heading or a link on a card
+    that reads as this integration's advice. A backslash before a punctuation mark makes
+    Markdown show the mark and nothing more; before a dot or a colon it also stops a bare web
+    address from turning into a link.
+    """
+    return _PUNCTUATION.sub(r"\\\g<0>", message)
 
 
 def _issue_id(entry: ConfigEntry) -> str:
@@ -70,7 +85,7 @@ def async_report_unavailable(
         translation_key=CLOUD_UNAVAILABLE_ISSUE,
         translation_placeholders={
             "since": dt_util.as_local(since).strftime("%Y-%m-%d %H:%M"),
-            "message": err.service_message or "(no message)",
+            "message": _as_plain_text(err.service_message) if err.service_message else "(no message)",
         },
         learn_more_url=LEARN_MORE_URL,
     )
