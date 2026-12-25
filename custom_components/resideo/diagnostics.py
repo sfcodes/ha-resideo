@@ -37,7 +37,16 @@ TO_REDACT = {
     "DealerInformation",
     # To the millisecond, so it singles out one household, and no bug has ever hinged on it.
     "RegistrationDate",
+    # The same, and it stays put for weeks: two files that carry it are one thermostat's.
+    "LastConnectivityStatusChange",
 }
+
+# ``Reported.DataSyncInfo.TransactionId`` is not the id of a command: it stays the same for
+# months, so it would tie two files, posted by anyone anywhere, to one thermostat. Blanked by
+# where it sits, because the ids under ``writes`` and in pushes are per command and are what
+# matches a command to its confirmation.
+SYNC_BLOCK = "DataSyncInfo"
+SYNC_TO_REDACT = {"TransactionId"}
 
 # The account graph (/accounts) on top of the above: who the user is and where they live.
 # ``id`` covers the user/account/location/device node ids, and the two cross-references below
@@ -92,7 +101,7 @@ def _redact(data: Any, to_redact: set[str], macs: tuple[str, ...]) -> Any:
     return {
         key: REDACTED
         if _is_private(key, to_redact) and value not in (None, "")
-        else _redact(value, to_redact, macs)
+        else _redact(value, to_redact | SYNC_TO_REDACT if key == SYNC_BLOCK else to_redact, macs)
         for key, value in data.items()
     }
 

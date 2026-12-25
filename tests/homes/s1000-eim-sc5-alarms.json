@@ -162,7 +162,7 @@
             "Online": true,
             "ThermostatFaults": [],
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-12-07T19:17:39.469+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "ZoneData": {
               "ZoneValues": {},
               "ZoneAttributes": {},
@@ -216,7 +216,7 @@
             "Online": true,
             "ThermostatFaults": [],
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-11-27T14:23:31.176+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "ZoneData": {
               "ZoneValues": {},
               "ZoneAttributes": {},
@@ -270,7 +270,7 @@
             "Online": true,
             "ThermostatFaults": [],
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-12-07T18:34:03.979+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "ZoneData": {
               "ZoneValues": {},
               "ZoneAttributes": {},
@@ -321,7 +321,7 @@
             "DeviceName": "**REDACTED**",
             "DataSyncInfo": {
               "State": "Completed",
-              "TransactionId": "dg_C4VJ3QFzGly3j"
+              "TransactionId": "**REDACTED**"
             },
             "SystemSwitch": "Heat",
             "HeatCoolMode": "Heat",
@@ -400,7 +400,7 @@
               "RoomName": "**REDACTED**"
             },
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-11-27T14:04:19.133+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "AirFilterReminders": {
               "1": {
                 "RemainingDays": 0,

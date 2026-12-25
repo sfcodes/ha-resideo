@@ -107,7 +107,7 @@
             "DeviceName": "**REDACTED**",
             "DataSyncInfo": {
               "State": "Completed",
-              "TransactionId": "J-FyHZTLdnddhKqp"
+              "TransactionId": "**REDACTED**"
             },
             "SystemSwitch": "Auto",
             "HeatCoolMode": "Heat",
@@ -178,7 +178,7 @@
               "CurrentDrEventState": "NotStarted"
             },
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-12-14T05:21:41.924+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "AirFilterReminders": {
               "1": {
                 "RemainingDays": 0,
@@ -302,7 +302,7 @@
             "DeviceName": "**REDACTED**",
             "DataSyncInfo": {
               "State": "Completed",
-              "TransactionId": "CFWKjkHfXrBCTcui"
+              "TransactionId": "**REDACTED**"
             },
             "SystemSwitch": "Auto",
             "HeatCoolMode": "Heat",
@@ -369,7 +369,7 @@
               "CurrentDrEventState": "NotStarted"
             },
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-12-14T06:07:15.730+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "AirFilterReminders": {
               "1": {
                 "RemainingDays": 0,

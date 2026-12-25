@@ -20,6 +20,8 @@ from custom_components.resideo.aioresideo import (
     parse_event,
 )
 from custom_components.resideo.aioresideo.exceptions import ResideoConnectionError
+from custom_components.resideo.diagnostics import scrub
+from tests.homes import load_home
 
 from .conftest import MAC, advance_time, load_fixture_json
 
@@ -54,6 +56,8 @@ async def test_diagnostics(
 
     (device,) = diag["devices"]
     assert device["shadow"]["DeviceId"] == REDACTED
+    # It doesn't change for months, so it would tie two files to one thermostat.
+    assert device["shadow"]["Reported"]["DataSyncInfo"]["TransactionId"] == REDACTED
     assert device["shadow"]["Reported"]["DisplayedOutdoorTemperature"] == 82.0
     assert device["configuration"]["Reported"]["TemperatureUnits"] == "F"
     assert device["pushes"] == {}
@@ -258,3 +262,22 @@ async def test_diagnostics_drift_survives_a_failed_read(
     (device,) = diag["devices"]
     assert device["drift"] == {"error": f"GET /device/{REDACTED} failed"}
     assert device["shadow"]["Reported"]["DisplayedIndoorTemperature"] == 76.0
+
+
+def test_scrub_blanks_what_would_tie_two_files_to_one_thermostat() -> None:
+    """A home is already scrubbed, so the two values are put back to see them blanked. A
+    command's own transaction id is kept: it matches the command to its confirmation."""
+    device = load_home("elitepro-s1200-eim-redlink")["data"]["devices"][0]
+    reported = device["shadow"]["Reported"]
+    reported["DataSyncInfo"]["TransactionId"] = "made-up-sync-id"
+    reported["LastConnectivityStatusChange"] = "2026-01-01T00:00:00.000+00:00"
+    command_ids = [write["result"]["TransactionId"] for write in device["writes"] if write.get("result")]
+
+    scrubbed = scrub({"devices": [device]})["devices"][0]
+
+    assert scrubbed["shadow"]["Reported"]["DataSyncInfo"]["TransactionId"] == REDACTED
+    assert scrubbed["shadow"]["Reported"]["LastConnectivityStatusChange"] == REDACTED
+    assert command_ids
+    assert [
+        write["result"]["TransactionId"] for write in scrubbed["writes"] if write.get("result")
+    ] == command_ids

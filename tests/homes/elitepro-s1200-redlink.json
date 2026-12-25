@@ -107,7 +107,7 @@
             "DeviceName": "**REDACTED**",
             "DataSyncInfo": {
               "State": "Completed",
-              "TransactionId": "asFfNSe7cxcwvbgr"
+              "TransactionId": "**REDACTED**"
             },
             "SystemSwitch": "Heat",
             "HeatCoolMode": "Heat",
@@ -193,7 +193,7 @@
               "RoomName": "**REDACTED**"
             },
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-09-29T16:31:54.921+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "AirFilterReminders": {
               "1": {
                 "RemainingDays": 0,
@@ -990,7 +990,7 @@
             "DeviceName": "**REDACTED**",
             "DataSyncInfo": {
               "State": "Completed",
-              "TransactionId": "OviKdZ_KTi-Vcf1_"
+              "TransactionId": "**REDACTED**"
             },
             "SystemSwitch": "Heat",
             "HeatCoolMode": "Heat",
@@ -1070,7 +1070,7 @@
               "RoomName": "**REDACTED**"
             },
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-09-29T16:34:32.056+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "AirFilterReminders": {
               "1": {
                 "RemainingDays": 0,

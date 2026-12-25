@@ -81,7 +81,7 @@
             "DeviceName": "**REDACTED**",
             "DataSyncInfo": {
               "State": "Completed",
-              "TransactionId": "XaYZwLPUKyYgb8fd"
+              "TransactionId": "**REDACTED**"
             },
             "SystemSwitch": "Auto",
             "HeatCoolMode": "Cool",
@@ -173,7 +173,7 @@
               "ReturnTemperature": 74.477
             },
             "RegistrationDate": "**REDACTED**",
-            "LastConnectivityStatusChange": "2026-11-16T20:50:53.312+00:00",
+            "LastConnectivityStatusChange": "**REDACTED**",
             "AirFilterReminders": {
               "1": {
                 "RemainingDays": 42,
