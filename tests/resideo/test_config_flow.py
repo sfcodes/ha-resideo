@@ -96,7 +96,7 @@ async def test_login_creates_entry(hass: HomeAssistant) -> None:
             result["flow_id"], {"email": "test@example.com", "password": "hunter2"}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Resideo (test@example.com)"
+    assert result["title"] == "Resideo"  # not the e-mail: the title is logged and shown
     assert result["data"] == {CONF_REFRESH_TOKEN: "new-refresh"}
     assert result["result"].unique_id == SUB
 

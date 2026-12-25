@@ -9,6 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.resideo import async_remove_config_entry_device
 from custom_components.resideo.aioresideo.exceptions import (
@@ -16,7 +17,11 @@ from custom_components.resideo.aioresideo.exceptions import (
     ResideoConnectionError,
     ResideoUnavailableError,
 )
-from custom_components.resideo.const import CLOUD_UNAVAILABLE_ISSUE, DOMAIN
+from custom_components.resideo.const import (
+    CLOUD_UNAVAILABLE_ISSUE,
+    CONF_REFRESH_TOKEN,
+    DOMAIN,
+)
 
 from .conftest import MAC, FakeStream, eid, setup_integration
 
@@ -58,6 +63,21 @@ async def test_setup_and_unload(hass: HomeAssistant, init_integration, mock_api)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.NOT_LOADED
     assert stream.stopped
+
+
+async def test_setup_takes_the_email_out_of_an_older_title(
+    hass: HomeAssistant, init_integration
+) -> None:
+    """Up to 0.6.1 an e-mail and password sign-in titled the entry with the address."""
+    assert init_integration.title == "Resideo"
+
+
+async def test_setup_keeps_a_title_the_owner_typed(hass: HomeAssistant, mock_api) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Lake house (Resideo)", data={CONF_REFRESH_TOKEN: "refresh-token"}
+    )
+    await setup_integration(hass, entry, mock_api)
+    assert entry.title == "Lake house (Resideo)"
 
 
 async def test_discovery_auth_failure_starts_reauth(

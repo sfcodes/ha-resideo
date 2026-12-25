@@ -65,7 +65,7 @@ async def test_diagnostics(
         {"model": "OneLink_SC", "kind": "SmokeDetectorDevice", "supported": False},
     ]
     assert MAC not in str(diag)
-    # The entry's title is "Resideo (<e-mail>)", so it stays out.
+    # The entry's title can be anything the owner typed, so it stays out.
     assert "test@example.com" not in str(diag)
 
 

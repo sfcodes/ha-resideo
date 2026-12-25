@@ -192,7 +192,7 @@ async def async_get_config_entry_diagnostics(
         account = {"error": str(err)}
     diagnostics = scrub(
         {
-            # Not the entry's title: it is "Resideo (<the account's e-mail>)".
+            # Not the entry's title: the owner can type anything there.
             "entry": {"data": dict(entry.data)},
             "account": account,
             "account_devices": account_devices,

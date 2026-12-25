@@ -8,6 +8,7 @@ REST is used only to bootstrap at setup and resync on (re)connect (see ``coordin
 from __future__ import annotations
 
 import logging
+import re
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -34,9 +35,16 @@ from .entity import thermostat_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
+# The title an e-mail and password sign-in gave the entry up to 0.6.1.
+_TITLE_WITH_EMAIL = re.compile(r"Resideo \(\S+@\S+\)")
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ResideoConfigEntry) -> bool:
     """Set up Resideo from a config entry."""
+    if _TITLE_WITH_EMAIL.fullmatch(entry.title):
+        # Home Assistant logs the title and shows it to every user, so the address comes off.
+        # A title the owner typed doesn't have this shape and is left alone.
+        hass.config_entries.async_update_entry(entry, title="Resideo")
     session = async_get_clientsession(hass)
 
     def _token_updated(tokens: dict) -> None:

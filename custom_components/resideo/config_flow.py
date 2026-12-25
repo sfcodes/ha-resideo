@@ -146,7 +146,6 @@ class ResideoConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self._finish(
                 tokens.get("refresh_token"),
                 access_token=tokens.get("access_token"),
-                email=user_input[CONF_EMAIL],
             )
         return self.async_show_form(
             step_id="login",
@@ -317,7 +316,6 @@ class ResideoConfigFlow(ConfigFlow, domain=DOMAIN):
         refresh_token: str | None,
         *,
         access_token: str | None = None,
-        email: str | None = None,
     ) -> ConfigFlowResult:
         """Create the entry, or update it in place when re-authenticating."""
         if not refresh_token:
@@ -346,5 +344,6 @@ class ResideoConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         if sub:
             self._abort_if_unique_id_configured()
-        title = f"Resideo ({email})" if email else "Resideo"
-        return self.async_create_entry(title=title, data={CONF_REFRESH_TOKEN: refresh_token})
+        # Not the account's e-mail: Home Assistant writes the title into the log on every
+        # setup failure and shows it to every user who is signed in.
+        return self.async_create_entry(title="Resideo", data={CONF_REFRESH_TOKEN: refresh_token})
