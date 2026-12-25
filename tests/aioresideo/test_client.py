@@ -336,10 +336,27 @@ async def test_refresh_refused_without_retry_after_still_waits(session) -> None:
     assert refreshes == 1
 
 
-async def test_rate_limited_refresh_is_retried_after_retry_after(session) -> None:
+async def test_rate_limited_refresh_is_retried_after_retry_after(session, monkeypatch) -> None:
+    client = ResideoClient(session, refresh_token="rt")
+    now = time.monotonic()
+    with aioresponses() as m:
+        m.post(OAUTH_TOKEN_URL, status=429, payload=RATE_LIMITED, headers={"Retry-After": "30"})
+        m.post(OAUTH_TOKEN_URL, payload={"access_token": "new", "expires_in": 3600})
+        with pytest.raises(ResideoConnectionError):
+            await client.async_ensure_token()
+        monkeypatch.setattr(time, "monotonic", lambda: now + 29)
+        with pytest.raises(ResideoConnectionError, match="retrying in"):
+            await client.async_ensure_token()
+        monkeypatch.setattr(time, "monotonic", lambda: now + 31)
+        assert await client.async_ensure_token() == "new"
+
+
+async def test_failed_connection_during_a_refresh_is_retried_at_once(session) -> None:
+    """Only a refusal waits. One dropped request during a reconnect used to hold every later
+    call off for a minute, which showed as every entity unavailable."""
     client = ResideoClient(session, refresh_token="rt")
     with aioresponses() as m:
-        m.post(OAUTH_TOKEN_URL, status=429, payload=RATE_LIMITED, headers={"Retry-After": "0"})
+        m.post(OAUTH_TOKEN_URL, exception=aiohttp.ClientError("boom"))
         m.post(OAUTH_TOKEN_URL, payload={"access_token": "new", "expires_in": 3600})
         with pytest.raises(ResideoConnectionError):
             await client.async_ensure_token()

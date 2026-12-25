@@ -32,6 +32,7 @@ from custom_components.resideo.aioresideo.const import (
     AUTH0_CALLBACK_URL,
     OAUTH_TOKEN_URL,
     REDIRECT_URI,
+    REFRESH_RETRY_AFTER,
 )
 from custom_components.resideo.aioresideo.exceptions import (
     ResideoAuthError,
@@ -257,7 +258,38 @@ async def test_refresh_rate_limited_ignores_the_window_reset(session) -> None:
         with pytest.raises(ResideoConnectionError) as exc:
             await ResideoAuth(session).refresh("rt")
 
-    assert exc.value.retry_after is None  # the client waits REFRESH_RETRY_AFTER
+    assert exc.value.retry_after == REFRESH_RETRY_AFTER
+
+
+@pytest.mark.parametrize(
+    ("header", "wait"),
+    [
+        ("0", 5),  # not at once: the calls queued behind this one would each refresh again
+        ("-3", 5),
+        ("nan", REFRESH_RETRY_AFTER),
+        ("Wed, 21 Oct 2026 07:28:00 GMT", REFRESH_RETRY_AFTER),
+        ("", REFRESH_RETRY_AFTER),
+        ("86400", 3600),
+        ("inf", 3600),
+    ],
+)
+async def test_refresh_refusal_always_names_a_usable_wait(session, header: str, wait: int) -> None:
+    with mocked() as m:
+        m.post(OAUTH_TOKEN_URL, status=429, body=RATE_LIMITED, headers={"Retry-After": header})
+        with pytest.raises(ResideoConnectionError) as exc:
+            await ResideoAuth(session).refresh("rt")
+
+    assert exc.value.retry_after == wait
+
+
+async def test_refresh_transport_error_names_no_wait(session) -> None:
+    """A timeout says nothing about a rate limit, so the caller may try again at once."""
+    with mocked() as m:
+        m.post(OAUTH_TOKEN_URL, exception=aiohttp.ClientError("boom"))
+        with pytest.raises(ResideoConnectionError) as exc:
+            await ResideoAuth(session).refresh("rt")
+
+    assert exc.value.retry_after is None
 
 
 @pytest.mark.parametrize("status", [500, 502, 503])
@@ -268,7 +300,7 @@ async def test_refresh_server_error_is_not_an_auth_error(session, status: int) -
             await ResideoAuth(session).refresh("rt")
 
     assert not isinstance(exc.value, ResideoAuthError)
-    assert exc.value.retry_after is None
+    assert exc.value.retry_after == REFRESH_RETRY_AFTER
 
 
 async def test_refresh_returns_tokens(session) -> None:

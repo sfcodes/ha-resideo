@@ -41,6 +41,7 @@ from .const import (
     OAUTH_CLIENT_ID,
     OAUTH_TOKEN_URL,
     REDIRECT_URI,
+    REFRESH_RETRY_AFTER,
     SCOPE,
     SIGN_UP_URL,
     TENANT,
@@ -69,24 +70,27 @@ def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
+# A refused refresh waits at least this long: about a dozen REST calls follow one reconnect,
+# and each would otherwise repeat the refresh.
+_MIN_RETRY_AFTER = 5.0
 _MAX_RETRY_AFTER = 3600.0
 
 
-def _retry_after(headers: Any) -> float | None:
-    """Seconds to wait before retrying a rate-limited Auth0 call, or None if it didn't say.
+def _retry_after(headers: Any) -> float:
+    """Seconds to wait before retrying a call Auth0 refused: its own figure, or the default.
 
     Auth0's docs name ``Retry-After`` (seconds) for some endpoints and custom policies. It has
     not been seen from Resideo's tenant; the 429 observed was logged without its headers.
     ``X-RateLimit-Reset`` is not used: a refresh answered 200 with it equal to the second of
     the response (Limit 300, Remaining 285), so it doesn't say when a refused call would pass.
     """
-    if (value := headers.get("Retry-After")) is None:
-        return None
     try:
-        wait = float(value)
+        wait = float(headers.get("Retry-After", ""))
     except ValueError:
-        return None
-    return min(max(wait, 0.0), _MAX_RETRY_AFTER)
+        return float(REFRESH_RETRY_AFTER)
+    if wait != wait:  # "nan" parses, and compares false with everything
+        return float(REFRESH_RETRY_AFTER)
+    return min(max(wait, _MIN_RETRY_AFTER), _MAX_RETRY_AFTER)
 
 
 def _auth0_error(body: str) -> tuple[str | None, str | None]:

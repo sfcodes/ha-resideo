@@ -84,6 +84,7 @@ reconnecting shortly before `SubscriptionExpiration` (it can't be extended in pl
 ## Errors
 
 All failures raise a `ResideoError` subclass: `ResideoAuthError` (bad credentials / expired
-refresh token / 401), `ResideoConnectionError` (transport failures **including timeouts**, and a token refresh
-Auth0 refused with a 429 or 5xx, carrying `retry_after` seconds when it said; until the
-access token expires the client keeps using it instead), `ResideoApiError` (any other non-2xx, carrying `status` + parsed `body`).
+refresh token / 401), `ResideoConnectionError` (transport failures **including timeouts**, and
+a token refresh Auth0 refused with a 429 or 5xx, carrying the `retry_after` seconds to wait;
+until the access token expires the client keeps using it instead), `ResideoApiError` (any other
+non-2xx, carrying `status` + parsed `body`).
