@@ -436,7 +436,8 @@ class ResideoAuth:
                 headers={"Content-Type": "application/json", "User-Agent": WEB_USER_AGENT},
             ) as r:
                 # Refreshes are rate-limited by Auth0, so they are worth counting, with the
-                # headers its docs say carry the limit (none of them seen from this tenant).
+                # headers its docs say carry the limit. This tenant sent the three X-RateLimit
+                # ones on a 200 (one install, 2026-12-18); Retry-After has not been seen.
                 _LOGGER.debug(
                     "Token refresh -> HTTP %s, %s",
                     r.status,
@@ -461,12 +462,13 @@ class ResideoAuth:
                         code=code,
                     )
                 tokens = await r.json(content_type=None)
-                # No capture shows the access token's lifetime or whether the refresh token
-                # rotates; this is how a debug log answers both. Never the tokens themselves.
+                # One install logged a lifetime of 3600 s and a new refresh token on every
+                # refresh (2026-12-18); a debug log answers both for any other. Never the tokens
+                # themselves.
                 _LOGGER.debug(
                     "Token refresh: expires_in=%s, refresh token rotated: %s",
                     tokens.get("expires_in"),
-                    bool(tokens.get("refresh_token")),
+                    tokens.get("refresh_token") not in (None, refresh_token),
                 )
                 return tokens
         except (aiohttp.ClientError, TimeoutError) as err:

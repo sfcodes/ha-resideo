@@ -241,6 +241,17 @@ async def test_refresh_logs_the_token_lifetime_but_not_the_tokens(session, caplo
     assert "secret" not in caplog.text
 
 
+async def test_refresh_reports_no_rotation_when_the_same_token_comes_back(session, caplog) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.resideo.aioresideo.auth")
+    tokens = {"access_token": "secret-access", "refresh_token": "secret-old", "expires_in": 3600}
+    with mocked() as m:
+        m.post(OAUTH_TOKEN_URL, status=200, payload=tokens)
+        await ResideoAuth(session).refresh("secret-old")
+
+    assert "rotated: False" in caplog.text
+    assert "secret" not in caplog.text
+
+
 async def test_transport_error_maps_to_connection_error(session) -> None:
     with mocked() as m:
         m.get(AUTHORIZE_RE, exception=aiohttp.ClientError("boom"))
