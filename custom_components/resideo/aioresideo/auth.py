@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import aiohttp
 
+from .body import read_text
 from .const import (
     AUDIENCE,
     AUTH0_AUTHORIZE_URL,
@@ -260,7 +261,7 @@ class ResideoAuth:
                 },
             ) as r:
                 if r.status != 200:
-                    text = await r.text()
+                    text = await read_text(r)
                     token_code, description = _auth0_error(text)
                     raise ResideoAuthError(
                         f"token exchange returned {r.status}"
@@ -270,7 +271,7 @@ class ResideoAuth:
                         status=r.status,
                         code=token_code,
                     )
-                return await r.json(content_type=None)
+                return json.loads(await read_text(r))
         except (aiohttp.ClientError, TimeoutError) as err:
             raise ResideoConnectionError(f"token exchange transport error: {err}") from err
 
@@ -367,7 +368,7 @@ class ResideoAuth:
                     },
                 ) as r:
                     status = r.status
-                    body = await r.text()
+                    body = await read_text(r)
                 code, description = _auth0_error(body)
                 if status != 200 or code == ERROR_INVALID_CREDENTIALS:
                     if code == ERROR_INVALID_CREDENTIALS:
@@ -468,7 +469,7 @@ class ResideoAuth:
                     {h: r.headers[h] for h in _RATE_LIMIT_HEADERS if h in r.headers},
                 )
                 if r.status != 200:
-                    text = await r.text()
+                    text = await read_text(r)
                     code, description = _auth0_error(text)
                     if r.status == 429 or r.status >= 500:
                         # Observed 2026-12-18: 429 "Global rate limit exceeded". Treated as an
@@ -494,7 +495,7 @@ class ResideoAuth:
                         status=r.status,
                         code=code,
                     )
-                tokens = await r.json(content_type=None)
+                tokens = json.loads(await read_text(r))
                 # One install logged a lifetime of 3600 s and a new refresh token on every
                 # refresh (2026-12-18); a debug log answers both for any other. Never the tokens
                 # themselves.

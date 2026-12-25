@@ -26,6 +26,7 @@ import aiohttp
 from yarl import URL
 
 from .auth import ResideoAuth
+from .body import read_text
 from .const import (
     ACCOUNTS_ENDPOINT,
     API_BASE_URL,
@@ -245,7 +246,7 @@ class ResideoClient:
                 )
             if resp.status == 204:
                 return None
-            text = await resp.text()
+            text = await read_text(resp)
             if not text:
                 return None
             try:
@@ -260,7 +261,7 @@ class ResideoClient:
     @staticmethod
     async def _safe_body(resp: aiohttp.ClientResponse) -> Any:
         try:
-            text = await resp.text()
+            text = await read_text(resp)
         except Exception:
             return None
         try:
@@ -359,7 +360,7 @@ class ResideoClient:
                 raise ResideoApiError(
                     f"Azure SignalR negotiate -> {resp.status}", status=resp.status, body=body
                 )
-            text = await resp.text()
+            text = await read_text(resp)
             try:
                 conn = json.loads(text) if text else {}
             except ValueError:

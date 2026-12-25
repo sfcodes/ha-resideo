@@ -13,6 +13,7 @@ import aiohttp
 import pytest
 from aioresponses import CallbackResult, aioresponses
 
+from custom_components.resideo.aioresideo import body
 from custom_components.resideo.aioresideo.client import ResideoClient, ResideoCommand
 from custom_components.resideo.aioresideo.const import (
     API_BASE_URL,
@@ -302,6 +303,20 @@ async def test_negotiate_goes_nowhere_but_azure_signalr(session, url) -> None:
         with pytest.raises(ResideoApiError):
             await client.async_signalr_negotiate()
         assert len(m.requests) == 1
+
+
+@pytest.mark.parametrize("headers", [{}, {"Content-Length": "4096"}])
+async def test_a_body_past_the_size_limit_is_a_connection_error(
+    session, monkeypatch: pytest.MonkeyPatch, headers: dict
+) -> None:
+    """Nothing else bounds what is read into Home Assistant's memory: the timeout limits the
+    time a body takes, not its size."""
+    monkeypatch.setattr(body, "MAX_BODY_BYTES", 1024)
+    client = _fresh_client(session)
+    with aioresponses() as m:
+        m.get(DEVICE_URL, body="x" * 4096, headers=headers)
+        with pytest.raises(ResideoConnectionError, match="too large"):
+            await client.get_device(MAC)
 
 
 # Resideo's edge answers a refused request with this, verbatim — captured live from
