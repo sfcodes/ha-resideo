@@ -45,7 +45,7 @@ Entities only appear when your hardware actually supports them — no dead tiles
 
 | Entity | Type | Notes |
 | --- | --- | --- |
-| Thermostat | `climate` | Current temperature & humidity; heat / cool / off (+ auto where supported); target temperature or range; fan **Auto / Circulate / On**; presets **None / Temporary hold / Permanent hold** |
+| Thermostat | `climate` | Current temperature & humidity; heat / cool / off (+ auto where supported); target temperature or range; fan **Auto / Circulate / On**; presets **Follow schedule / Temporary hold / Permanent hold** |
 | Indoor / Outdoor temperature | `sensor` | Shown in your Home Assistant unit system (°F/°C) |
 | Indoor / Outdoor humidity | `sensor` | |
 | Discharge / Return air temperature | `sensor` | Duct probes on an equipment interface module. Refreshed every few minutes, not live |
@@ -54,7 +54,7 @@ Entities only appear when your hardware actually supports them — no dead tiles
 | Fan, Circulation fan | `binary_sensor` | Whether air is moving, and why |
 | Adaptive recovery active | `binary_sensor` | Pre-heating/cooling ahead of a schedule period |
 | Air filter, Fault | `binary_sensor` | Complains when something's wrong |
-| Feels Like | `switch` | Target the perceived (feels-like) temperature instead of the measured one |
+| Feels like | `switch` | Target the perceived (feels-like) temperature instead of the measured one |
 | Adaptive recovery | `switch` | a.k.a. Smart Response |
 | Schedule | `switch` | Follow or ignore the programmed schedule |
 | Emergency heat | `switch` | Shown only when the thermostat reports emergency-heat support |
