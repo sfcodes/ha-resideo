@@ -137,25 +137,30 @@ class ResideoAccessoryEntity(ResideoEntity):
     @property
     def device_info(self) -> DeviceInfo:
         accessory = self.accessory
-        info = DeviceInfo(
+        thermostat = (DOMAIN, self._mac)
+        # Passed to the constructor: Home Assistant 2026.12 made DeviceInfo a dataclass and
+        # deprecated setting a key on one afterwards.
+        via: dict[str, Any]
+        if _HAS_VIA_DEVICE_ID:
+            # The thermostat is registered in ``async_setup_entry``, before any platform.
+            via = {
+                "via_device_id": dr.async_get_device_id_by_identifier(
+                    self.hass,
+                    thermostat,
+                    config_entry_id=self.coordinator.config_entry.entry_id,
+                )
+            }
+        else:
+            via = {"via_device": thermostat}
+        return DeviceInfo(
             identifiers={(DOMAIN, f"{self._mac}_room{self._room_id}_acc{self._accessory_id}")},
             name=self._room_name or f"Resideo room {self._room_id}",
             manufacturer=MANUFACTURER,
             model=self._accessory_model,
             sw_version=accessory.software_revision if accessory else None,
             serial_number=accessory.serial_number if accessory else None,
+            **via,
         )
-        thermostat = (DOMAIN, self._mac)
-        if _HAS_VIA_DEVICE_ID:
-            # The thermostat is registered in ``async_setup_entry``, before any platform.
-            info["via_device_id"] = dr.async_get_device_id_by_identifier(
-                self.hass,
-                thermostat,
-                config_entry_id=self.coordinator.config_entry.entry_id,
-            )
-        else:
-            info["via_device"] = thermostat
-        return info
 
 
 class OptimisticWriteMixin:
