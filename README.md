@@ -250,6 +250,12 @@ logger:
     custom_components.resideo: debug
 ```
 
+> [!IMPORTANT]
+> **The debug log is not scrubbed.** Unlike the diagnostics file below, it records every live
+> update exactly as Resideo sent it: room and sensor names, serial numbers, and when each room
+> was occupied. Read it before you post it anywhere public, and cut out what you'd rather keep
+> to yourself.
+
 **Download diagnostics.** On the integration (or any device) page: ⋮ → **Download
 diagnostics**. It's the raw device state plus your account's regional settings (country,
 locale, time zone), with tokens, serial numbers, MAC addresses, room and device names, and
@@ -259,7 +265,8 @@ integration has sent since it last loaded. So to show how something behaves, do 
 the Resideo Connect app or in Home Assistant), then download.
 
 **Filing an issue?** Bring receipts: the Home Assistant and integration versions, the
-diagnostics file, and a debug log covering the moment things went sideways.
+diagnostics file, and a debug log covering the moment things went sideways (after a read
+through it: see above).
 
 **Sign-in fails with a CAPTCHA.** Resideo's sign-in sometimes decides a login looks like a bot
 and demands a CAPTCHA, which Home Assistant has no way to solve — it will say so. It's not your
