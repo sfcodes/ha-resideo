@@ -214,3 +214,52 @@ async def test_a_refused_upgrade_does_not_put_the_access_token_in_the_error() ->
     # A logged traceback prints the cause and the context too.
     assert raised.value.__cause__ is None
     assert raised.value.__suppress_context__
+
+
+async def test_an_unexpected_error_does_not_end_the_supervisor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whatever goes wrong while a frame is handled, the stream reconnects. If the task ended
+    instead, nothing would start it again and the entities would show old values as current."""
+    errors: list[Exception] = []
+    stream = ResideoStream(None, "node", ["AABBCCDDEEFF"], lambda _ev: None, on_error=errors.append)
+    attempts = 0
+
+    async def connect_once() -> None:
+        nonlocal attempts
+        attempts += 1
+
+    async def recv_loop() -> None:
+        if attempts == 3:
+            stream._closing = True
+            return
+        raise TypeError("'int' object is not iterable")
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(stream, "_connect_once", connect_once)
+    monkeypatch.setattr(stream, "_recv_loop", recv_loop)
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+
+    await stream.async_run()
+
+    assert attempts == 3
+    assert len(errors) == 1  # reported from the second failure in a row, like any other
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        '{"type": 1, "target": "events", "arguments": 5}',
+        '{"type": 1, "target": "events", "arguments": {"a": 1}}',
+        "[" * 100_000,
+    ],
+)
+def test_a_frame_of_the_wrong_shape_is_ignored(frame: str) -> None:
+    events: list[object] = []
+    stream = ResideoStream(None, "node", ["AABBCCDDEEFF"], events.append)
+
+    stream._handle_frame(frame)
+
+    assert events == []

@@ -118,8 +118,14 @@ class ResideoStream:
                 if self._on_error is not None:
                     self._on_error(err)  # coordinator surfaces this as reauth
                 self._closing = True  # stop the supervisor; reauth/reload owns recovery
-            except (TimeoutError, ResideoError, aiohttp.ClientError, OSError) as err:
-                _LOGGER.warning("SignalR error: %s (reconnect in %.0fs)", err, backoff)
+            except Exception as err:
+                # Every error, not only the expected ones (a timeout, a ResideoError, an aiohttp
+                # or OS error): what the server sends is parsed in this loop, and an error that
+                # left it would end the task for good, with the entities showing their last
+                # values as current and nothing left to reconnect.
+                _LOGGER.warning(
+                    "SignalR error: %s: %s (reconnect in %.0fs)", type(err).__name__, err, backoff
+                )
                 failures += 1
                 # The connection is cycled every few minutes for a fresh feed, so now and then an
                 # attempt fails for no lasting reason and the retry a second later works. The
@@ -229,7 +235,8 @@ class ResideoStream:
                     _LOGGER.debug("SignalR invocation error: %s", obj["error"])
             return
         if mtype == 1 and obj.get("target") == "events":
-            for arg in obj.get("arguments", []) or []:
+            arguments = obj.get("arguments")
+            for arg in arguments if isinstance(arguments, list) else []:
                 self._dispatch_event(arg)
 
     def _dispatch_event(self, arg: object) -> None:
@@ -337,7 +344,7 @@ def _split(buf: str) -> list[str]:
 def _loads(frame: str) -> object:
     try:
         return json.loads(frame)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):  # RecursionError: nested too deeply
         return None
 
 

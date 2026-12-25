@@ -293,8 +293,10 @@ class ResideoClient:
         broadcasts but **never** ``LiveFeedEvent``s.
         """
         hub = await self._request("POST", SIGNALR_NEGOTIATE_URL, data="")
-        base_url = (hub or {}).get("url")
-        azure_jwt = (hub or {}).get("accessToken")
+        if not isinstance(hub, dict):  # no body, or one that isn't a JSON object
+            raise ResideoApiError("SignalR negotiate returned no url/accessToken")
+        base_url = hub.get("url")
+        azure_jwt = hub.get("accessToken")
         if not base_url or not azure_jwt:
             raise ResideoApiError("SignalR negotiate returned no url/accessToken", body=hub)
         # Step 2: insert 'negotiate' before the query string (.../client/?q -> .../client/negotiate?q).
@@ -334,7 +336,13 @@ class ResideoClient:
                     f"Azure SignalR negotiate -> {resp.status}", status=resp.status, body=body
                 )
             text = await resp.text()
-            return json.loads(text) if text else {}
+            try:
+                conn = json.loads(text) if text else {}
+            except ValueError:
+                conn = None
+            if not isinstance(conn, dict):
+                raise ResideoApiError("Azure SignalR negotiate returned no JSON object")
+            return conn
         except TimeoutError as err:
             raise ResideoConnectionError("Azure SignalR negotiate read timed out") from err
         finally:

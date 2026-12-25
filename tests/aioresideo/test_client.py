@@ -18,6 +18,7 @@ from custom_components.resideo.aioresideo.const import (
     API_BASE_URL,
     OAUTH_TOKEN_URL,
     OCP_APIM_SUBSCRIPTION_KEY,
+    SIGNALR_NEGOTIATE_URL,
     THERMOSTAT_V1,
     THERMOSTAT_V2,
 )
@@ -254,6 +255,16 @@ async def test_api_error_carries_status_and_body(session) -> None:
             await client.get_device(MAC)
     assert excinfo.value.status == 404
     assert excinfo.value.body == {"error": "no such device"}
+
+
+@pytest.mark.parametrize("body", ["not json", "[1, 2]", ""])
+async def test_a_negotiate_answer_that_is_no_json_object_is_an_api_error(session, body) -> None:
+    """An error the stream expects and retries, not one from reading a key off a string."""
+    client = _fresh_client(session)
+    with aioresponses() as m:
+        m.post(SIGNALR_NEGOTIATE_URL, body=body)
+        with pytest.raises(ResideoApiError):
+            await client.async_signalr_negotiate()
 
 
 # Resideo's edge answers a refused request with this, verbatim — captured live from
