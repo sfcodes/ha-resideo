@@ -280,7 +280,11 @@ async def test_negotiate_follows_the_answer_to_azure_signalr(session) -> None:
             payload={"connectionToken": "made-up-id"},
         )
         negotiated = await client.async_signalr_negotiate()
-    assert negotiated["wss_url"].startswith("wss://example.service.signalr.net/client/?hub=h&id=")
+    # The token goes on the upgrade as a header, never in the URL.
+    assert negotiated == {
+        "wss_url": "wss://example.service.signalr.net/client/?hub=h&id=made-up-id",
+        "access_token": "made-up-jwt",
+    }
 
 
 @pytest.mark.parametrize(

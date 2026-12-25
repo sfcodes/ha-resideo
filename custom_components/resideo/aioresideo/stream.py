@@ -25,6 +25,7 @@ import aiohttp
 
 from .client import ResideoClient
 from .const import (
+    APP_USER_AGENT,
     SIGNALR_FEED_RECONNECT_MARGIN,
     SIGNALR_FEED_TTL_FALLBACK,
     SIGNALR_HANDSHAKE,
@@ -154,12 +155,19 @@ class ResideoStream:
     # -- connection lifecycle -------------------------------------------------
     async def _connect_once(self) -> None:
         neg = await self._client.async_signalr_negotiate()
+        headers = {
+            "Authorization": f"Bearer {neg['access_token']}",
+            "User-Agent": APP_USER_AGENT,
+        }
         try:
-            self._ws = await self._client.session.ws_connect(neg["wss_url"], heartbeat=None)
+            self._ws = await self._client.session.ws_connect(
+                neg["wss_url"], headers=headers, heartbeat=None
+            )
         except (aiohttp.ClientError, TimeoutError) as err:
             # The error is described, never formatted or chained: aiohttp prints the request URL
-            # in a refused upgrade's text, and that URL carries the access token. This message
-            # goes to the log and onto the integration's card, which people paste into issues.
+            # in a refused upgrade's text and the request headers in its repr, and the headers
+            # carry the access token. This message goes to the log and onto the integration's
+            # card, which people paste into issues.
             raise ResideoConnectionError(
                 f"SignalR WSS connect failed: {_connect_failure(err)}"
             ) from None

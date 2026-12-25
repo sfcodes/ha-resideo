@@ -306,7 +306,9 @@ class ResideoClient:
         Step 1 (titans ``/Hub/negotiate`` via ``_request`` → Auth0 Bearer + APIM key) yields
         the Azure SignalR base url + a short-lived Azure JWT. Step 2 (Azure
         ``/client/negotiate``, authed with that **Azure JWT only**) yields the
-        ``connectionToken``. The returned ``wss_url`` already carries ``&id=`` + ``&access_token=``.
+        ``connectionToken``. The returned ``wss_url`` carries ``&id=<connectionToken>`` only: the
+        caller sends ``access_token`` as an ``Authorization: Bearer`` header on the upgrade, as
+        the app does. Never in the URL, which aiohttp prints in its errors.
 
         The two-step form is **mandatory**: a token-only connection (skipping
         ``/client/negotiate`` + ``&id=``) still subscribes and receives ``ChangeRequest``
@@ -333,7 +335,7 @@ class ResideoClient:
                 "Azure SignalR negotiate returned no connectionToken", body=conn
             )
         wss_url = base_url.replace("https://", "wss://", 1)
-        wss_url += f"&id={quote(conn_token)}&access_token={azure_jwt}"
+        wss_url += f"&id={quote(conn_token)}"
         return {"wss_url": wss_url, "access_token": azure_jwt}
 
     async def _azure_client_negotiate(self, url: str, azure_jwt: str) -> dict[str, Any]:
