@@ -1,10 +1,10 @@
 """Evidence of what the cloud pushed and how it answered our writes, kept for diagnostics.
 
 The API is reverse-engineered, so a claim about it is only as good as the payload behind it.
-The debug log has that payload, but only while debug logging is on, and unscrubbed. This
-keeps a small, bounded sample in memory from the moment the integration loads, so one
-diagnostics download answers "does this push type exist, and what does it look like?" and
-"was this write accepted, and did the device confirm it?".
+The debug log has that payload, but only while debug logging is on. This keeps a small,
+bounded sample in memory from the moment the integration loads, so one diagnostics download
+answers "does this push type exist, and what does it look like?" and "was this write
+accepted, and did the device confirm it?".
 """
 
 from __future__ import annotations

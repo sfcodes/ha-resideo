@@ -251,10 +251,10 @@ logger:
 ```
 
 > [!IMPORTANT]
-> **The debug log is not scrubbed.** Unlike the diagnostics file below, it records every live
-> update exactly as Resideo sent it: room and sensor names, serial numbers, and when each room
-> was occupied. Read it before you post it anywhere public, and cut out what you'd rather keep
-> to yourself.
+> **Read a debug log before you post it anywhere public.** The live updates in it are blanked
+> by the same rules as the diagnostics file below (names, serial numbers, MAC addresses), but
+> a log is free text and the rules only catch what they recognize. It also shows when each
+> room was occupied. Cut out what you'd rather keep to yourself.
 
 **Download diagnostics.** On the integration (or any device) page: ⋮ → **Download
 diagnostics**. It's the raw device state plus your account's regional settings (country,

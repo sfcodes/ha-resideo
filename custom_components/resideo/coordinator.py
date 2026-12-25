@@ -482,12 +482,18 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         self.capture.record_push(event)
         if not self.data:
             return
-        _LOGGER.debug(
-            "LiveFeed %s %s: %s",
-            self._label(event.device_id),
-            event.property_name,
-            event.value,
-        )
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            # Blanked by the rules the diagnostics file goes by: a push carries serial numbers
+            # and the names people gave their rooms, and debug logs get posted in issues.
+            # Imported here because diagnostics imports this module.
+            from .diagnostics import scrub
+
+            _LOGGER.debug(
+                "LiveFeed %s %s: %s",
+                self._label(event.device_id),
+                event.property_name,
+                scrub({"value": event.value}, tuple(self._macs))["value"],
+            )
         current = self.data.get(event.device_id)
         if current is None:
             return  # event for a device we don't track

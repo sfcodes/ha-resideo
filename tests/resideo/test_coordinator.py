@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import logging
 from copy import deepcopy
 
 import pytest
@@ -310,3 +311,24 @@ async def test_remote_sensor_push_does_not_flap_thermostat(
     assert hass.states.get(remote_occ).state == "on"
     assert hass.states.get(tstat_occ).state == "on"  # unchanged
     assert hass.states.get(climate).attributes["current_temperature"] == 76.0  # unchanged
+
+
+async def test_a_push_is_logged_with_its_private_values_blanked(
+    hass: HomeAssistant, init_integration, mock_api, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Debug logs are posted in issues, so a push goes into one the way it goes into the
+    diagnostics file: without the serial number and the names somebody typed."""
+    push = load_fixture_json("live_sensor_remote.json")["Body"]
+    # The fixture's own values are placeholders that would prove nothing.
+    serial = push["Value"]["AccessoryAttribute"]["SerialNumber"] = "made-up-serial"
+    name = push["Value"]["AccessoryAttribute"]["Name"] = "Nursery"
+    caplog.set_level(logging.DEBUG, logger="custom_components.resideo")
+
+    mock_api.streams[0].on_event(_live(push["PropertyName"], push["Value"]))
+
+    (line,) = [record.getMessage() for record in caplog.records if "LiveFeed" in record.message]
+    assert line.startswith("LiveFeed thermostat 1 Sensor: ")
+    assert "'AccessoryValue'" in line  # the readings are what the line is for
+    assert serial not in line
+    assert name not in line
+    assert MAC not in line

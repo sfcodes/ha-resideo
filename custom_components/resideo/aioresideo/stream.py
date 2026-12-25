@@ -181,7 +181,7 @@ class ResideoStream:
             except Exception:
                 _LOGGER.warning("SignalR resync-on-connect failed", exc_info=True)
         await self._activate_feed()  # GET /priority per device -> starts LiveFeedEvents
-        _LOGGER.debug("SignalR connected + subscribed + activated (%s)", self._location_node_id)
+        _LOGGER.debug("SignalR connected + subscribed + activated")
 
     async def _read_handshake_ack(self) -> None:
         assert self._ws is not None
