@@ -13,6 +13,7 @@ the UI immediately and reconciled against later data (see ``OptimisticWriteMixin
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from homeassistant.components.climate import (
@@ -371,13 +372,15 @@ class ResideoClimate(OptimisticWriteMixin, ResideoEntity, ClimateEntity):
         """Whole degrees on a °F faceplate.
 
         A Jasper_T5 accepted 72.1 and pushed back 72 (jasper-t5-x2), so sending the fraction
-        only left the optimistic state briefly showing a setpoint the device never held. No
+        only left the optimistic state briefly showing a setpoint the device never held. Both
+        captured fractions are .1, which doesn't show whether the device rounds or cuts off;
+        a half goes up here, so 22.5 °C (72.5 °F) asks for 73 and not less than was set. No
         capture shows what a °C faceplate keeps, so its values pass through unchanged.
         """
         config = self.configuration
         if value is None or config is None or config.temperature_units != "F":
             return value
-        return float(round(value))
+        return float(math.floor(value + 0.5))
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set a single target (Heat/Cool) or a heat/cool range (Auto)."""

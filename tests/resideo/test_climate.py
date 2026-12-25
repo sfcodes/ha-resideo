@@ -277,19 +277,22 @@ async def test_fahrenheit_faceplate_gets_whole_degrees(
     assert attrs["target_temp_high"] == 75.0
 
 
-async def test_celsius_faceplate_setpoint_is_sent_unrounded(
-    hass: HomeAssistant, mock_config_entry, mock_api, configuration_data
-) -> None:
-    """No capture shows what a °C faceplate keeps of a fractional °F setpoint, so pass it on."""
-    configuration_data["Reported"]["TemperatureUnits"] = "C"
-    await setup_integration(hass, mock_config_entry, mock_api)
+async def test_a_half_degree_rounds_up(hass: HomeAssistant, mock_config_entry) -> None:
+    """22.5 °C is exactly 72.5 °F. Python's round() takes a half to the even number, which
+    sent 72 and showed 22.2 °C for a setpoint of 22.5."""
+    api = home_api(load_home("jasper-t5-x2"))
+    await setup_integration(hass, mock_config_entry, api)
+    climate_id = eid(hass, "climate", f"{api.macs[1]}_climate")
 
     await hass.services.async_call(
         "climate",
         "set_temperature",
-        {"entity_id": eid(hass, "climate", f"{MAC}_climate"), "temperature": 74.6},
+        {"entity_id": climate_id, "target_temp_low": 72.5, "target_temp_high": 76.5},
         blocking=True,
     )
-    mock_api.async_set_cool_setpoint.assert_awaited_once_with(
-        MAC, 74.6, status="PermanentHold"
+    api.async_set_heat_setpoint.assert_awaited_once_with(
+        api.macs[1], 73.0, status="PermanentHold"
+    )
+    api.async_set_cool_setpoint.assert_awaited_once_with(
+        api.macs[1], 77.0, status="PermanentHold"
     )
