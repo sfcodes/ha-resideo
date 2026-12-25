@@ -52,6 +52,14 @@ ConnectedCallback = Callable[[], Awaitable[None]]
 ErrorCallback = Callable[[Exception], None]
 
 
+def _connect_failure(err: BaseException) -> str:
+    """Name a failed WebSocket connect by its class and, when the server answered, its status."""
+    name = type(err).__name__
+    if isinstance(err, aiohttp.ClientResponseError):
+        return f"{name} (HTTP {err.status})"
+    return name
+
+
 class ResideoStream:
     """A single-location SignalR live-feed connection with reconnect + feed renewal."""
 
@@ -143,7 +151,12 @@ class ResideoStream:
         try:
             self._ws = await self._client.session.ws_connect(neg["wss_url"], heartbeat=None)
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise ResideoConnectionError(f"SignalR WSS connect failed: {err}") from err
+            # The error is described, never formatted or chained: aiohttp prints the request URL
+            # in a refused upgrade's text, and that URL carries the access token. This message
+            # goes to the log and onto the integration's card, which people paste into issues.
+            raise ResideoConnectionError(
+                f"SignalR WSS connect failed: {_connect_failure(err)}"
+            ) from None
         await self._ws.send_str(_HANDSHAKE_FRAME)
         await self._read_handshake_ack()
         self._fatal = None

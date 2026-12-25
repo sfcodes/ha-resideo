@@ -7,7 +7,10 @@ import json
 import time
 from datetime import UTC, datetime, timedelta
 
+import aiohttp
 import pytest
+from multidict import CIMultiDict, CIMultiDictProxy
+from yarl import URL
 
 from custom_components.resideo.aioresideo import (
     ResideoChangeConfirm,
@@ -178,3 +181,36 @@ async def test_a_connection_that_fails_after_connecting_every_time_is_reported(
     await stream.async_run()
 
     assert len(errors) == 1
+
+
+class _RefusingSession:
+    """A session whose WebSocket upgrade the server refuses, the way aiohttp reports it."""
+
+    async def ws_connect(self, url: str, **_kwargs: object) -> None:
+        request = aiohttp.RequestInfo(URL(url), "GET", CIMultiDictProxy(CIMultiDict()), URL(url))
+        raise aiohttp.WSServerHandshakeError(
+            request, (), status=401, message="Invalid response status"
+        )
+
+
+class _RefusedClient:
+    session = _RefusingSession()
+
+    async def async_signalr_negotiate(self) -> dict[str, str]:
+        url = "wss://example.service.signalr.net/client/?hub=h&id=made-up-id&access_token=made-up-jwt"
+        return {"wss_url": url, "access_token": "made-up-jwt"}
+
+
+async def test_a_refused_upgrade_does_not_put_the_access_token_in_the_error() -> None:
+    """aiohttp prints the request URL in the error for a refused upgrade, and the URL carries
+    the access token. The error raised from it is logged and shown on the integration's card."""
+    stream = ResideoStream(_RefusedClient(), "node", ["AABBCCDDEEFF"], lambda _ev: None)
+
+    with pytest.raises(ResideoConnectionError) as raised:
+        await stream.async_connect_once_or_raise()
+
+    assert "made-up" not in str(raised.value)
+    assert "401" in str(raised.value)
+    # A logged traceback prints the cause and the context too.
+    assert raised.value.__cause__ is None
+    assert raised.value.__suppress_context__
