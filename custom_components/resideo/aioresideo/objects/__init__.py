@@ -6,7 +6,13 @@ from .account import ResideoAccountDevice, ResideoLocation
 from .base import ResideoBaseObject
 from .configuration import ResideoConfiguration
 from .device import ResideoThermostat, outdoor_temperature_unit
-from .events import ResideoChangeConfirm, ResideoEvent, ResideoLiveFeed, parse_event
+from .events import (
+    ResideoChangeConfirm,
+    ResideoEvent,
+    ResideoLiveFeed,
+    ResideoUnknownEvent,
+    parse_event,
+)
 from .priority import ResideoPriority
 from .rooms import ResideoAccessory, ResideoRoom, ResideoRooms
 
@@ -23,6 +29,7 @@ __all__ = [
     "ResideoRoom",
     "ResideoRooms",
     "ResideoThermostat",
+    "ResideoUnknownEvent",
     "outdoor_temperature_unit",
     "parse_event",
 ]

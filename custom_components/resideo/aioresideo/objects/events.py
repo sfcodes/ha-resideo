@@ -8,7 +8,8 @@ Two families behave very differently:
                               (``Body.TransactionId`` matches a REST write's ``202``); no values.
 
 :func:`parse_event` turns a raw frame argument (a JSON string or already-decoded dict) into a
-typed event, or ``None`` for input we don't model.
+typed event, a :class:`ResideoUnknownEvent` for a notification of any other type, or ``None``
+for input that is no notification.
 """
 
 from __future__ import annotations
@@ -39,11 +40,20 @@ class ResideoChangeConfirm:
     success: bool
 
 
-ResideoEvent = ResideoLiveFeed | ResideoChangeConfirm
+@dataclass(frozen=True)
+class ResideoUnknownEvent:
+    """A notification of a type nobody has captured yet, as it arrived."""
+
+    device_id: str | None
+    notification_type: str
+    body: Any
+
+
+ResideoEvent = ResideoLiveFeed | ResideoChangeConfirm | ResideoUnknownEvent
 
 
 def parse_event(arg: str | dict[str, Any]) -> ResideoEvent | None:
-    """Parse one ``events`` argument into a typed event (``None`` if unparseable/unmodeled)."""
+    """Parse one ``events`` argument into a typed event (``None`` if it is no notification)."""
     if isinstance(arg, str):
         try:
             notif = json.loads(arg)
@@ -73,4 +83,6 @@ def parse_event(arg: str | dict[str, Any]) -> ResideoEvent | None:
             change_direction=body.get("ChangeDirection"),
             success=notif_type == "ChangeRequestSuccess",
         )
+    if isinstance(notif_type, str):
+        return ResideoUnknownEvent(device_id, notif_type, notif.get("Body"))
     return None

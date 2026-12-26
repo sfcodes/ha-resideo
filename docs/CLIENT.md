@@ -61,7 +61,7 @@ from custom_components.resideo.aioresideo import apply_live_feed  # merge a push
 
 targets = await api.async_get_signalr_targets()      # [ResideoLocation(node_id, name, device_ids)], one per location
 
-def on_event(ev):                                    # ev: ResideoLiveFeed | ResideoChangeConfirm
+def on_event(ev):                                    # ev: ResideoLiveFeed | ResideoChangeConfirm | ResideoUnknownEvent
     ...  # e.g. new_shadow, new_rooms = apply_live_feed(shadow, rooms, ev)
 
 stream = api.create_stream(targets[0].node_id, list(targets[0].device_ids), on_event)

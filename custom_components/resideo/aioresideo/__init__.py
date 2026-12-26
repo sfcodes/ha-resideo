@@ -42,6 +42,7 @@ from .objects import (
     ResideoRoom,
     ResideoRooms,
     ResideoThermostat,
+    ResideoUnknownEvent,
     outdoor_temperature_unit,
     parse_event,
 )
@@ -234,6 +235,7 @@ __all__ = [
     "ResideoStream",
     "ResideoThermostat",
     "ResideoUnavailableError",
+    "ResideoUnknownEvent",
     "TokenUpdatedCallback",
     "__version__",
     "apply_live_feed",

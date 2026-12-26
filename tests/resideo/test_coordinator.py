@@ -11,7 +11,11 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.resideo.aioresideo import ResideoChangeConfirm, ResideoLiveFeed
+from custom_components.resideo.aioresideo import (
+    ResideoChangeConfirm,
+    ResideoLiveFeed,
+    ResideoUnknownEvent,
+)
 from custom_components.resideo.aioresideo.exceptions import (
     ResideoAuthError,
     ResideoConnectionError,
@@ -332,3 +336,21 @@ async def test_a_push_is_logged_with_its_private_values_blanked(
     assert serial not in line
     assert name not in line
     assert MAC not in line
+
+
+async def test_a_notification_of_an_unknown_type_is_logged_with_its_private_values_blanked(
+    hass: HomeAssistant, init_integration, mock_api, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The log is the only place such a one shows up. Everything in it is made up, except the
+    MAC: the account's other device, which the integration doesn't track."""
+    other = "DDEEFFAABBCC"
+    body = {"State": "On", "Name": "Nursery", "contactEmail": "a@example.com", "Text": f"{other}!"}
+    caplog.set_level(logging.DEBUG, logger="custom_components.resideo")
+
+    mock_api.streams[0].on_event(ResideoUnknownEvent(other, "SomethingElse", body))
+
+    (line,) = [r.getMessage() for r in caplog.records if "SomethingElse" in r.getMessage()]
+    assert line.startswith("Unknown notification an unknown thermostat SomethingElse: ")
+    assert "'State': 'On'" in line
+    for private in ("Nursery", "a@example.com", other):
+        assert private not in line

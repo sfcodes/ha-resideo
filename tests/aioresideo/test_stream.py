@@ -16,6 +16,7 @@ from custom_components.resideo.aioresideo import (
     ResideoChangeConfirm,
     ResideoLiveFeed,
     ResideoStream,
+    ResideoUnknownEvent,
     parse_event,
 )
 from custom_components.resideo.aioresideo.client import ResideoClient
@@ -56,6 +57,12 @@ def test_parse_garbage_returns_none() -> None:
     assert parse_event("not json") is None
     assert parse_event({"Body": {}}) is None
     assert parse_event(123) is None  # type: ignore[arg-type]
+
+
+def test_a_notification_of_an_unknown_type_is_kept_as_it_arrived() -> None:
+    """The type and body are made up: what matters is that neither has to be known."""
+    event = parse_event({"NotificationType": "SomethingElse", "DeviceId": "D", "Body": {"a": 1}})
+    assert event == ResideoUnknownEvent("D", "SomethingElse", {"a": 1})
 
 
 def test_iter_locations(accounts) -> None:

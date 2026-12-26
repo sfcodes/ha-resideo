@@ -260,7 +260,10 @@ class ResideoStream:
                 else:
                     _LOGGER.debug("SignalR invocation error: %s", obj["error"])
             return
-        if mtype == 1 and obj.get("target") == "events":
+        if mtype == 1 and obj.get("target") != "events":
+            _LOGGER.debug("SignalR message for an unknown target: %s", obj.get("target"))
+            return
+        if mtype == 1:
             arguments = obj.get("arguments")
             for arg in arguments if isinstance(arguments, list) else []:
                 self._dispatch_event(arg)
