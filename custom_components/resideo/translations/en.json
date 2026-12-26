@@ -193,6 +193,8 @@
     },
     "switch": {
       "feels_like": { "name": "Feels like" },
+      "auto_brightness": { "name": "Auto-brightness" },
+      "idle_screen_motion_trigger": { "name": "Idle screen wakes on motion" },
       "adaptive_recovery": { "name": "Adaptive recovery" },
       "schedule": { "name": "Schedule" },
       "emergency_heat": { "name": "Emergency heat" },
@@ -202,10 +204,55 @@
       "thermostat_room_priority": { "name": "Thermostat room priority" }
     },
     "select": {
-      "occupancy_sensitivity": { "name": "Occupancy sensitivity" }
+      "occupancy_sensitivity": { "name": "Occupancy sensitivity" },
+      "auto_brightness_offset": {
+        "name": "Auto-brightness offset",
+        "state": {
+          "dimmer": "Dimmer",
+          "normal": "Normal",
+          "brighter": "Brighter"
+        }
+      },
+      "idle_screen_style": {
+        "name": "Idle screen style",
+        "state": {
+          "style_1": "Style 1",
+          "style_2": "Style 2",
+          "style_3": "Style 3",
+          "style_4": "Style 4",
+          "style_5": "Style 5",
+          "style_6": "Style 6",
+          "style_7": "Style 7",
+          "style_8": "Style 8"
+        }
+      },
+      "idle_screen_color": {
+        "name": "Idle screen color",
+        "state": {
+          "grey": "Grey",
+          "rust": "Rust",
+          "gold": "Gold",
+          "green": "Green",
+          "teal": "Teal",
+          "blue": "Blue",
+          "purple": "Purple"
+        }
+      },
+      "idle_screen_contrast": {
+        "name": "Idle screen contrast",
+        "state": {
+          "on_black": "On black",
+          "on_white": "On white",
+          "tinted": "Tinted",
+          "black": "Black",
+          "white": "White"
+        }
+      }
     },
     "number": {
       "freeze_protection_low_limit": { "name": "Freeze protection floor" },
+      "active_brightness": { "name": "Active brightness" },
+      "inactive_brightness": { "name": "Inactive brightness" },
       "humidifier_setpoint": { "name": "Humidifier setpoint" },
       "dehumidifier_setpoint": { "name": "Dehumidifier setpoint" },
       "heat_setpoint_min": { "name": "Heat setpoint minimum" },

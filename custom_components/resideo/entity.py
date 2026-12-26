@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_call_later
@@ -17,6 +18,7 @@ from .aioresideo import (
     ResideoRooms,
     ResideoThermostat,
 )
+from .aioresideo.exceptions import ResideoError
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import ResideoDataUpdateCoordinator, ResideoDeviceData
 
@@ -246,3 +248,94 @@ class OptimisticWriteMixin:
             self._reconcile_unsub()
             self._reconcile_unsub = None
         await super().async_will_remove_from_hass()
+
+
+def backlight_is_writable(configuration: ResideoConfiguration) -> bool:
+    """Whether the thermostat reports every key the backlight body is composed from.
+
+    The body was found on a Denali_S1200, which reports all four. A Jasper_T5 reports only
+    ``Inactive``; what it accepts is not known, so it gets no brightness controls.
+    """
+    return {"Active", "Inactive", "AutoBacklightLevel", "RemoteChangeIndication"} <= set(
+        configuration.backlight
+    )
+
+
+class ResideoDisplaySettingEntity(OptimisticWriteMixin, ResideoEntity):
+    """One key of the ``backlight`` or ``idle_screen`` block of ``/configuration``.
+
+    The two commands behind them take the block whole, so writes go through the coordinator,
+    which composes the body from overrides the block's entities share.
+    """
+
+    _block: str
+    _field: str
+    # The thermostat confirmed these within 2 s fourteen times out of fifteen and took 25 s
+    # once (2026-12-25). Until it has, the snapshot still holds the old block, and a second
+    # write composed from it would undo the first. So what is in flight is held longer than
+    # elsewhere; the confirmation brings a re-read that releases it sooner.
+    _reconcile_delay = 45
+
+    def __init__(
+        self, coordinator: ResideoDataUpdateCoordinator, mac: str, key: str, block: str, field: str
+    ) -> None:
+        super().__init__(coordinator, mac)
+        self._block = block
+        self._field = field
+        self._written: set[str] = set()
+        self._attr_unique_id = f"{mac}_{key}"
+
+    def _reported(self, field: str | None = None) -> Any:
+        configuration = self.configuration
+        if configuration is None:
+            return None
+        return getattr(configuration, self._block).get(field or self._field)
+
+    def _pending(self, field: str | None = None) -> Any:
+        """The value a write in flight is setting, else the reported one."""
+        field = field or self._field
+        override = self.coordinator.display_override(self._mac, self._block)
+        return override[field] if field in override else self._reported(field)
+
+    def _confirmed_values(self) -> dict[str, Any] | None:
+        if self.configuration is None:
+            return None
+        return {"value": self._reported()}
+
+    @callback
+    def _on_optimistic_cleared(self, key: str) -> None:
+        override = self.coordinator.display_override(self._mac, self._block)
+        for field in self._written:
+            override.pop(field, None)
+        self._written.clear()
+
+    @property
+    def _value(self) -> Any:
+        """This key as it will be: another entity of the block may have a write in flight."""
+        return self._pending()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        # Two entities can share a key (the idle screen's colour and its contrast are one
+        # number), so what this one waits to see confirmed is the latest value in flight.
+        override = self.coordinator.display_override(self._mac, self._block)
+        if "value" in self._optimistic and self._field in override:
+            self._optimistic["value"] = override[self._field]
+        super()._handle_coordinator_update()
+
+    async def _async_write(self, value: Any, **also: Any) -> None:
+        """Write this key (and ``also``, keys of the same block that have to change with it)."""
+        configuration = self.configuration
+        if configuration is None:
+            raise HomeAssistantError("Device configuration is unavailable")
+        try:
+            await self.coordinator.async_write_display_setting(
+                self._mac, configuration, block=self._block, changes={self._field: value, **also}
+            )
+        except ResideoError as err:
+            raise HomeAssistantError(f"Failed to set {self._field}: {err}") from err
+        self._written.update({self._field, *also})
+        await self._async_post_write({"value": value})
+        # The block's other entities read what is in flight (a style changes the colours on
+        # offer), and nothing else tells them to look again before the re-read.
+        self.coordinator.async_update_listeners()

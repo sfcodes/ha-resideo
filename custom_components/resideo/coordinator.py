@@ -135,6 +135,9 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         # priority takes the whole list of selected rooms, and each room is its own switch: the
         # same trick again, keyed by mac, with the room id as the field.
         self._priority_overrides: dict[str, dict[int, bool]] = {}
+        # backlightConfiguration and displayConfiguration are sent whole too, and each key is its
+        # own entity: the same trick, keyed by (mac, block), with the key as read as the field.
+        self._display_overrides: dict[tuple[str, str], dict[str, Any]] = {}
 
     async def _async_setup(self) -> None:
         """One-time discovery from the account graph: thermostats, SignalR targets, country."""
@@ -339,6 +342,47 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
                 exclude_temp=ov.get("exclude_temp", accessory.exclude_temperature),
             ),
         )
+
+    def display_override(self, mac: str, block: str) -> dict[str, Any]:
+        """Shared optimistic overrides for ``backlight`` or ``idle_screen`` (see ``__init__``)."""
+        return self._display_overrides.setdefault((mac, block), {})
+
+    async def async_write_display_setting(
+        self,
+        mac: str,
+        configuration: ResideoConfiguration,
+        *,
+        block: str,
+        changes: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Change keys of ``backlight`` or ``idle_screen``, sending the block whole.
+
+        ``changes`` is keyed as the block is read. Keys with no pending override are sent as
+        the current ``configuration`` snapshot has them. A failed write takes its overrides
+        back, so it can't poison the next body.
+        """
+        override = self.display_override(mac, block)
+        before = dict(override)
+        override.update(changes)
+        try:
+            if block == "idle_screen":
+                return await self.api.async_set_display_configuration(
+                    mac, {**configuration.idle_screen, **override}
+                )
+            merged = {**configuration.backlight, **override}
+            return await self.api.async_set_backlight_configuration(
+                mac,
+                active=merged["Active"],
+                inactive=merged["Inactive"],
+                auto=merged["AutoBacklightLevel"],
+                remote_change_indication=merged["RemoteChangeIndication"],
+                # Sent only with auto-brightness on, as it is reported and as it was tried.
+                auto_level=merged.get("AutoLevel") if merged["AutoBacklightLevel"] else None,
+            )
+        except Exception:
+            override.clear()
+            override.update(before)
+            raise
 
     def setpoint_limit_override(self, mac: str) -> dict[str, Any]:
         """Shared optimistic overrides for a device's four setpoint limits (see ``__init__``)."""

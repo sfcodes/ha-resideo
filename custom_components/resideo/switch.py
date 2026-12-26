@@ -18,6 +18,13 @@ Writes are **optimistic + reconciled**, mirroring the climate entity: the consum
 (``202`` = accepted, not applied) and the shadow lags a few seconds, so a successful write shows
 immediately and is reconciled against the next refresh. (The exclude flags read back in ~10 s — §10.4
 — so the standard reconcile timer fits; sensitivity, which is eventually-consistent, is a ``select``.)
+
+Display switches are keys of blocks in ``/configuration`` that are written whole
+(``ResideoDisplaySettingEntity``):
+- **Auto-brightness** (``backlightConfiguration`` → ``Backlight.AutoBacklightLevel``)
+- **Idle screen wakes on motion** (``displayConfiguration`` →
+  ``IdleScreenConfiguration.MotionTriggerToHomeScreen``): the app's "Transition on Detection"
+  when on, "Transition on Tap" when off
 """
 
 from __future__ import annotations
@@ -47,7 +54,13 @@ from .coordinator import (
     ResideoDataUpdateCoordinator,
     ResideoDeviceData,
 )
-from .entity import OptimisticWriteMixin, ResideoAccessoryEntity, ResideoEntity
+from .entity import (
+    OptimisticWriteMixin,
+    ResideoAccessoryEntity,
+    ResideoDisplaySettingEntity,
+    ResideoEntity,
+    backlight_is_writable,
+)
 
 # Writes are commands; serialize service calls per platform (reads are pure push).
 PARALLEL_UPDATES = 1
@@ -104,6 +117,13 @@ DEVICE_SWITCHES: tuple[ResideoSwitchEntityDescription, ...] = (
         exists_fn=lambda d: SYSTEM_SWITCH_EMERGENCY_HEAT
         in (d.configuration.system_switch_capabilities or []),
     ),
+)
+
+
+# (key, block of /configuration, key in the block)
+DISPLAY_SWITCHES: tuple[tuple[str, str, str], ...] = (
+    ("auto_brightness", "backlight", "AutoBacklightLevel"),
+    ("idle_screen_motion_trigger", "idle_screen", "MotionTriggerToHomeScreen"),
 )
 
 
@@ -169,6 +189,12 @@ async def async_setup_entry(
                 for room in data.rooms.rooms
                 if any(accessory.is_thermostat for accessory in room.accessories)
             )
+        entities.extend(
+            ResideoDisplaySwitch(coordinator, mac, key, block, field)
+            for key, block, field in DISPLAY_SWITCHES
+            if isinstance(getattr(data.configuration, block).get(field), bool)
+            and (block != "backlight" or backlight_is_writable(data.configuration))
+        )
     async_add_entities(entities)
 
 
@@ -214,6 +240,33 @@ class ResideoSwitch(OptimisticWriteMixin, ResideoEntity, SwitchEntity):
                 f"Failed to set {self.entity_description.key}: {err}"
             ) from err
         await self._async_post_write({"is_on": on})
+
+
+class ResideoDisplaySwitch(ResideoDisplaySettingEntity, SwitchEntity):
+    """A boolean of the backlight or the idle-screen block (optimistic + reconciled)."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(
+        self,
+        coordinator: ResideoDataUpdateCoordinator,
+        mac: str,
+        key: str,
+        block: str,
+        field: str,
+    ) -> None:
+        super().__init__(coordinator, mac, key, block, field)
+        self._attr_translation_key = key
+
+    @property
+    def is_on(self) -> bool | None:
+        return self._value
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._async_write(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._async_write(False)
 
 
 class ResideoAccessorySwitch(OptimisticWriteMixin, ResideoAccessoryEntity, SwitchEntity):
