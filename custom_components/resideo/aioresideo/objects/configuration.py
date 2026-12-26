@@ -145,6 +145,29 @@ class ResideoConfiguration(ResideoBaseObject):
     def min_backlight_intensity(self) -> int | None:
         return self.reported.get("MinimumBackLightIntensity")
 
+    # Where the snapshot keeps what the app's Display screens set, as reported. Which control
+    # moves which key was read off a Denali_S1200 on 2026-12-25, one change in the app per
+    # download. A Jasper_T5 reports no ``DisplayConfiguration`` and, of ``Backlight``, only
+    # ``Inactive``.
+    @property
+    def backlight(self) -> dict[str, Any]:
+        """``Active`` / ``Inactive`` levels, ``AutoBacklightLevel``, ``AutoLevel``.
+
+        ``AutoLevel`` is absent while ``AutoBacklightLevel`` is false.
+        """
+        return self.reported.get("Backlight") or {}
+
+    @property
+    def backlight_capability(self) -> dict[str, Any]:
+        """``{"Active": {"Minimum", "Maximum"}, "Inactive": {...}}``."""
+        return self.reported.get("BacklightCapability") or {}
+
+    @property
+    def idle_screen(self) -> dict[str, Any]:
+        """``CurrentSetting`` (the style), ``CurrentColorSetting``, ``MotionTriggerToHomeScreen``."""
+        display = self.reported.get("DisplayConfiguration") or {}
+        return display.get("IdleScreenConfiguration") or {}
+
     @property
     def matter_commissioning_status(self) -> str | None:
         return (self.reported.get("Matter") or {}).get("CommissioningStatus")

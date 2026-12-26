@@ -469,6 +469,52 @@ class ResideoClient:
         """
         return await self._command(mac, "feelsLike", {"FeelsLikeEnabled": bool(enabled)})
 
+    async def set_backlight_configuration(
+        self,
+        mac: str,
+        *,
+        active: int,
+        inactive: int,
+        auto: bool,
+        remote_change_indication: bool,
+        auto_level: int | None = None,
+    ) -> dict[str, Any]:
+        """Set the screen brightness: the app's Display > Brightness page.
+
+        The levels are written as ``ActiveIntensity`` / ``InactiveIntensity`` and read back from
+        ``/configuration`` as ``Reported.Backlight.Active`` / ``.Inactive``; the other keys keep
+        their names. Found 2026-12-25 on a Denali_S1200 by sending the block back with one
+        value changed and reading the change in ``/configuration`` about 4 s later, for
+        ``AutoLevel``, both levels and ``AutoBacklightLevel``. The whole block is sent because
+        that is the body that was watched to work.
+
+        ``auto_level`` is left out when ``None``: the thermostat reports none while ``auto`` is
+        false, and switched back on without one it returned to the level it had.
+        """
+        body: dict[str, Any] = {
+            "ActiveIntensity": int(active),
+            "InactiveIntensity": int(inactive),
+            "AutoBacklightLevel": bool(auto),
+            "RemoteChangeIndication": bool(remote_change_indication),
+        }
+        if auto_level is not None:
+            body["AutoLevel"] = int(auto_level)
+        return await self._command(mac, "backlightConfiguration", body)
+
+    async def set_display_configuration(
+        self, mac: str, idle_screen: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Set the idle screen: the app's Display > Idle Screen and Idle Screen Behavior pages.
+
+        ``idle_screen`` is ``Reported.DisplayConfiguration.IdleScreenConfiguration`` as read
+        from ``/configuration``, all five keys, with the change made. Found 2026-12-25 on a
+        Denali_S1200 the same way as the backlight body, for ``MotionTriggerToHomeScreen``,
+        ``CurrentColorSetting`` and ``CurrentSetting``.
+        """
+        return await self._command(
+            mac, "displayConfiguration", {"IdleScreenConfiguration": dict(idle_screen)}
+        )
+
     async def set_adaptive_recovery(self, mac: str, mode: str) -> dict[str, Any]:
         """Set the adaptive-recovery mode. ✅ verified live (spec §4).
 
