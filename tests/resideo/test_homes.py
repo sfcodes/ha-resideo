@@ -26,10 +26,11 @@ from custom_components.resideo.aioresideo import (
     ResideoChangeConfirm,
     ResideoCommand,
     ResideoLiveFeed,
+    ResideoUnknownEvent,
     parse_event,
 )
 from scripts import evidence
-from tests.homes import captured_pushes, home_names, load_home
+from tests.homes import captured, captured_pushes, home_names, load_home
 
 from .conftest import (
     MAC,
@@ -52,6 +53,11 @@ async def _replay(
     for mac, device in api.captured.items():
         for name, value in captured_pushes(device):
             api.streams[0].on_event(ResideoLiveFeed(mac, name, value))
+    for entry in home["data"].get("other_traffic") or []:
+        for name, value in captured(entry, "pushes"):
+            api.streams[0].on_event(ResideoLiveFeed("DDEEFFAABBCC", name, value))
+        for name, value in captured(entry, "notifications"):
+            api.streams[0].on_event(ResideoUnknownEvent("DDEEFFAABBCC", name, value))
     await advance_time(hass, 4)  # the resync the unmerged ones asked for
 
     for mac in api.macs:
@@ -97,6 +103,8 @@ async def test_a_download_becomes_a_home_that_replays(
     stream.on_event(parse_event(load_fixture_json("live_setpoint.json")))
     stream.on_event(parse_event(load_fixture_json("live_sensor_remote.json")))
     stream.on_event(ResideoLiveFeed(MAC, "ScheduleStatus", {"Value": "Running"}))
+    stream.on_event(ResideoLiveFeed("DDEEFFAABBCC", "ScheduleStatus", {"Value": "Running"}))
+    stream.on_event(ResideoUnknownEvent("DDEEFFAABBCC", "SomethingElse", {"Value": "Running"}))
     write = load_fixture_json("cool_setpoint_write.json")
     mock_api.command_cb(
         ResideoCommand(MAC, "coolSetpoint", write["request_body"], result=write["response_body"])
@@ -131,6 +139,9 @@ async def test_a_download_becomes_a_home_that_replays(
         "Setpoint",
     ]
     assert device["writes"][0]["confirmation"]["success"] is True
+    (other,) = home["data"]["other_traffic"]
+    assert captured(other, "pushes") == [("ScheduleStatus", {"Value": "Running"})]
+    assert captured(other, "notifications") == [("SomethingElse", {"Value": "Running"})]
     caplog.clear()
     second = MockConfigEntry(domain=init_integration.domain, data=dict(init_integration.data))
     await _replay(hass, second, home, caplog)

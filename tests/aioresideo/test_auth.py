@@ -21,6 +21,7 @@ import aiohttp
 import pytest
 from aioresponses import CallbackResult, aioresponses
 
+from custom_components.resideo.aioresideo import body
 from custom_components.resideo.aioresideo.auth import (
     ResideoAuth,
     _b64url,
@@ -310,6 +311,17 @@ async def test_refresh_refused_with_an_html_page_still_names_a_wait(session) -> 
         with pytest.raises(ResideoConnectionError) as exc:
             await ResideoAuth(session).refresh("rt")
     assert exc.value.retry_after == REFRESH_RETRY_AFTER
+
+
+@pytest.mark.parametrize("status", [200, 401])
+async def test_refresh_gives_up_on_a_body_past_the_size_limit(
+    session, monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    monkeypatch.setattr(body, "MAX_BODY_BYTES", 1024)
+    with aioresponses() as m:
+        m.post(OAUTH_TOKEN_URL, status=status, body="x" * 4096)
+        with pytest.raises(ResideoConnectionError, match="too large"):
+            await ResideoAuth(session).refresh("rt")
 
 
 async def test_refresh_returns_tokens(session) -> None:

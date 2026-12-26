@@ -192,6 +192,7 @@ def summary(evidence: dict[str, Any], title: str = "Resideo evidence") -> str:
         lines.append(_TOO_OLD)
     for number, device in enumerate(data["devices"], start=1):
         lines += ["", f"## Thermostat {number}", "", *_device_summary(device)]
+    lines += ["", "## Traffic the integration has no use for", "", *_other_summary(data)]
     lines += _drift_notes(data["devices"])
     return "\n".join(lines) + "\n"
 
@@ -248,6 +249,35 @@ def _device_summary(device: dict[str, Any]) -> list[str]:
     else:
         lines += _drift_summary(drift)
     return lines
+
+
+def _other_summary(data: dict[str, Any]) -> list[str]:
+    """What devices that aren't supported sent, and notifications of an unknown type."""
+    traffic = data.get("other_traffic")
+    if traffic is None:
+        return ["not in this file (the integration that wrote it is older than this record)"]
+    rows = [
+        (_sender(data, entry), kind, name, record["count"], len(record["shapes"]), record["last_seen"])
+        for entry in traffic
+        for kind, records in (("push", entry["pushes"]), ("notification", entry["notifications"]))
+        for name, record in records.items()
+    ]
+    rows += [
+        (_sender(data, entry), "confirmation", write.get("change"), 1, "", write["at"])
+        for entry in traffic
+        for write in entry["writes"]
+    ]
+    if not rows:
+        return ["None since the integration loaded."]
+    return _table(("device", "what", "type", "count", "shapes", "last seen"), rows)
+
+
+def _sender(data: dict[str, Any], entry: dict[str, Any]) -> str:
+    """Which device of the account an ``other_traffic`` entry is from."""
+    number = entry["account_device"]
+    if number is None:
+        return "not in the account"
+    return f"{number}: {data['account_devices'][number - 1]['model']}"
 
 
 def _drift_summary(drift: dict[str, Any]) -> list[str]:
@@ -370,7 +400,11 @@ def diff(before: dict[str, Any], after: dict[str, Any]) -> str:
             "commands below are everything since the reload.",
             "",
         ]
-        old = {**old, "devices": [{**d, "pushes": {}, "writes": []} for d in old["devices"]]}
+        old = {
+            **old,
+            "devices": [{**d, "pushes": {}, "writes": []} for d in old["devices"]],
+            "other_traffic": [],
+        }
     if len(old["devices"]) != len(new["devices"]):
         raise EvidenceError("the two files don't hold the same number of thermostats")
     for number, (was, now) in enumerate(zip(old["devices"], new["devices"], strict=True), 1):
@@ -389,30 +423,63 @@ def diff(before: dict[str, Any], after: dict[str, Any]) -> str:
         lines += arrived or ["None."]
 
         lines += ["", "### Commands and confirmations in between", ""]
-        seen = [json.dumps(w, sort_keys=True) for w in was.get("writes") or []]
-        fresh = [
-            w for w in now.get("writes") or [] if json.dumps(w, sort_keys=True) not in seen
-        ]
+        fresh = _new_writes(was, now)
         if fresh:
             lines += _table(("at", "command", "body", "cloud", "device"), map(_write_row, fresh))
         else:
             lines.append("None.")
         lines.append("")
+    lines += ["## Traffic the integration has no use for", "", *(_new_other(old, new) or ["None."]), ""]
     return "\n".join(lines)
 
 
 _ABSENT = object()
 
 
-def _new_pushes(was: dict[str, Any], now: dict[str, Any]) -> Iterator[str]:
+def _new_writes(was: dict[str, Any], now: dict[str, Any]) -> list[dict[str, Any]]:
+    seen = [json.dumps(w, sort_keys=True) for w in was.get("writes") or []]
+    return [w for w in now.get("writes") or [] if json.dumps(w, sort_keys=True) not in seen]
+
+
+def _new_other(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+    """What arrived in between that the integration does nothing with, one block per device."""
+    before = _by_sender(old)
+    lines = []
+    for sender, entry in _by_sender(new).items():
+        was = before.get(sender, {})
+        arrived = [
+            *_new_pushes(was.get("pushes") or {}, entry["pushes"]),
+            *_new_pushes(was.get("notifications") or {}, entry["notifications"], "notification "),
+            *(f"- confirmation: {write.get('change')}" for write in _new_writes(was, entry)),
+        ]
+        if arrived:
+            lines += [f"From {_sender(new, entry)}", "", *arrived, ""]
+    return lines[:-1]
+
+
+def _by_sender(data: dict[str, Any]) -> dict[tuple[int | None, int], dict[str, Any]]:
+    """The ``other_traffic`` entries by device; several unlisted ones by their order."""
+    entries: dict[tuple[int | None, int], dict[str, Any]] = {}
+    count: Counter[int | None] = Counter()
+    for entry in data.get("other_traffic") or []:
+        number = entry["account_device"]
+        entries[number, count[number]] = entry
+        count[number] += 1
+    return entries
+
+
+def _new_pushes(was: dict[str, Any], now: dict[str, Any], kind: str = "") -> Iterator[str]:
     """One line per push type that arrived, with the newest payload of each shape that did."""
     for name, push in now.items():
         arrived = push["count"] - was.get(name, {}).get("count", 0)
         if arrived <= 0:
             continue
-        merged = "merged in memory" if push["merged_in_memory"] else "NOT merged (resync)"
-        new_type = "" if name in was else ", first seen"
-        yield f"- {arrived} x **{name}**: {merged}{new_type}"
+        notes = []
+        if "merged_in_memory" in push:  # only a supported thermostat's pushes say
+            notes.append("merged in memory" if push["merged_in_memory"] else "NOT merged (resync)")
+        if name not in was:
+            notes.append("first seen")
+        yield f"- {arrived} x {kind}**{name}**" + (f": {', '.join(notes)}" if notes else "")
         last_before = was.get(name, {}).get("last_seen", "")
         for shape in push["shapes"]:
             newest = shape["samples"][0]
@@ -426,14 +493,17 @@ _INDEX = re.compile(r"\[\d+\]")
 
 def find(evidence: dict[str, Any], key: str) -> str:
     """Where a key turns up in each thermostat's snapshots, push samples, commands,
-    confirmations and drift, and the values there.
+    confirmations and drift, in the traffic of other devices, and the values there.
 
     A push type or a command matches by its name too, and then lists everything it carried.
     List positions are folded together (``Rooms[]``).
     """
     needle = key.lower()
     rows = []
-    for number, device in enumerate(evidence["data"]["devices"], start=1):
+    data = evidence["data"]
+    sources = [(str(number), device) for number, device in enumerate(data["devices"], start=1)]
+    sources += [(f"other: {_sender(data, e)}", e) for e in data.get("other_traffic") or []]
+    for source, device in sources:
         seen: dict[tuple[str, str], list[Any]] = {}
         for where, value in _places(device):
             for indexed, leaf in _leaves(value):
@@ -444,7 +514,7 @@ def find(evidence: dict[str, Any], key: str) -> str:
                         values.append(leaf)
         for (where, path), values in seen.items():
             shown = ", ".join(json.dumps(value) for value in values)
-            rows.append((number, where, path, _cell(shown, width=None)))
+            rows.append((source, where, path, _cell(shown, width=None)))
     if not rows:
         return f"Nothing matching {key!r} in this file.\n"
     header = ("thermostat", "where", "path", "values seen")
@@ -458,6 +528,10 @@ def _places(device: dict[str, Any]) -> Iterator[tuple[str, Any]]:
         for shape in push["shapes"]:
             for sample in shape["samples"]:
                 yield f"push {name}", sample["value"]
+    for name, notification in (device.get("notifications") or {}).items():
+        for shape in notification["shapes"]:
+            for sample in shape["samples"]:
+                yield f"notification {name}", sample["value"]
     for write in device.get("writes") or []:
         if "command" in write:
             yield f"command {write['command']}", write["body"]

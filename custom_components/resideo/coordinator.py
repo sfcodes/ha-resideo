@@ -31,12 +31,13 @@ from .aioresideo import (
     ResideoChangeConfirm,
     ResideoClient,
     ResideoConfiguration,
-    ResideoLiveFeed,
+    ResideoEvent,
     ResideoLocation,
     ResideoPriority,
     ResideoRooms,
     ResideoStream,
     ResideoThermostat,
+    ResideoUnknownEvent,
     apply_live_feed,
 )
 from .aioresideo.const import PRIORITY_PICK_A_ROOM
@@ -184,7 +185,13 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         )
         async_clear_unavailable(self.hass, self.config_entry)
 
-    def _label(self, mac: str) -> str:
+    @property
+    def all_macs(self) -> tuple[str, ...]:
+        """The MAC of every device at the locations, thermostat or not: what redaction blanks."""
+        others = (mac for target in self._targets for mac in target.device_ids)
+        return tuple(dict.fromkeys([*self._macs, *others]))
+
+    def _label(self, mac: str | None) -> str:
         """How a log line or an error names a thermostat: by its place in the account.
 
         Never by its MAC. Warnings and the setup error reach the log and the integration's
@@ -480,7 +487,10 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         except ResideoAuthError as err:
             await self.async_stop_streams()
             raise ConfigEntryAuthFailed(str(err)) from err
-        except (ResideoError, OSError, TimeoutError) as err:
+        except Exception as err:
+            # Every error, as in the stream's own reconnect loop: one that got past this would
+            # leave the entry failed for good, which Home Assistant doesn't retry, and the
+            # streams already open would stay open.
             await self.async_stop_streams()
             raise ConfigEntryNotReady(f"SignalR stream failed to start: {err}") from err
 
@@ -496,8 +506,30 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             await stream.async_stop()
         self._resync_debouncer.async_shutdown()
 
+    def _log_event(
+        self, kind: str, device_id: str | None, name: str | None, value: Any, section: str
+    ) -> None:
+        """Write one event to the debug log, blanked by the diagnostics file's rules.
+
+        An event carries serial numbers and the names people gave their rooms, and debug logs
+        get posted in issues. ``section`` is the part of that file whose rules apply. The
+        location's other devices send events too, so their MACs are blanked as well.
+        """
+        if not _LOGGER.isEnabledFor(logging.DEBUG):
+            return
+        # Imported here because diagnostics imports this module.
+        from .diagnostics import scrub
+
+        _LOGGER.debug(
+            "%s %s %s: %s",
+            kind,
+            self._label(device_id),
+            name,
+            scrub({section: value}, self.all_macs)[section],
+        )
+
     @callback
-    def _on_stream_event(self, event: ResideoLiveFeed | ResideoChangeConfirm) -> None:
+    def _on_stream_event(self, event: ResideoEvent) -> None:
         """Apply one SignalR event to the cached data (called on the loop from the recv loop)."""
         if isinstance(event, ResideoChangeConfirm):
             self.capture.record_change(event)
@@ -518,7 +550,12 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             # ChangeRequest and carry NO values -> re-read the shadow to reflect them (spec §9a/§9.1).
             self.schedule_resync()
             return
-        if not isinstance(event, ResideoLiveFeed):
+        if isinstance(event, ResideoUnknownEvent):
+            self.capture.record_notification(event)
+            # The whole account's rules: what such a body holds is anyone's guess.
+            self._log_event(
+                "Unknown notification", event.device_id, event.notification_type, event.body, "account"
+            )
             return
         # The raw push is the evidence in most bug reports (the cloud's shapes are reverse-
         # engineered — e.g. a Sensor push's header does not name the sensor it is from), so it is
@@ -526,18 +563,7 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         self.capture.record_push(event)
         if not self.data:
             return
-        if _LOGGER.isEnabledFor(logging.DEBUG):
-            # Blanked by the rules the diagnostics file goes by: a push carries serial numbers
-            # and the names people gave their rooms, and debug logs get posted in issues.
-            # Imported here because diagnostics imports this module.
-            from .diagnostics import scrub
-
-            _LOGGER.debug(
-                "LiveFeed %s %s: %s",
-                self._label(event.device_id),
-                event.property_name,
-                scrub({"value": event.value}, tuple(self._macs))["value"],
-            )
+        self._log_event("LiveFeed", event.device_id, event.property_name, event.value, "push")
         current = self.data.get(event.device_id)
         if current is None:
             return  # event for a device we don't track

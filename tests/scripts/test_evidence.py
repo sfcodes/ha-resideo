@@ -238,7 +238,7 @@ def test_summary_of_a_quiet_capture_and_of_a_download_that_predates_it(
         del old["data"][key]
     for key in ("pushes", "writes", "drift"):
         del old["data"]["devices"][0][key]
-    assert evidence.summary(evidence.load(_write(tmp_path, old))).count("not in this file") == 5
+    assert evidence.summary(evidence.load(_write(tmp_path, old))).count("not in this file") == 6
 
 
 # -- find ----------------------------------------------------------------------
@@ -330,13 +330,86 @@ def test_diff_of_identical_downloads_is_empty_and_a_reload_is_called_out(
 
     text = evidence.diff(same, same)
     assert "No change." in text
-    assert text.count("None.") == 2
+    assert text.count("None.") == 3
 
     reloaded = _download(pushes=push)
     reloaded["data"]["capture_since"] = "2026-11-15T11:00:00.000+00:00"
     text = evidence.diff(same, evidence.load(_write(tmp_path, reloaded)))
     assert "The integration was reloaded in between" in text
     assert "- 1 x **Setpoint**: merged in memory, first seen" in text
+
+
+# -- other traffic --------------------------------------------------------------
+def _with_other(*entries: dict[str, Any], since: str = "2026-11-15T10:00:00.000+00:00") -> dict:
+    download = _download()
+    download["data"]["account_devices"].append(
+        {"model": "LeakDetector_L1_T", "kind": "LyricThermostatDevice", "supported": False}
+    )
+    download["data"]["other_traffic"] = list(entries)
+    download["data"]["capture_since"] = since
+    return download
+
+
+def _other(number: int | None, **traffic: Any) -> dict[str, Any]:
+    return {"account_device": number, "pushes": {}, "writes": [], "notifications": {}, **traffic}
+
+
+def _record(at: str, value: Any, count: int = 1) -> dict[str, Any]:
+    push = _push(at, value, count)
+    del push["merged_in_memory"]
+    return push
+
+
+def test_summary_and_find_show_what_unsupported_devices_sent(tmp_path: pathlib.Path) -> None:
+    confirmation = {"at": "10:03", "change": "changeSetpoint", "success": True}
+    loaded = evidence.load(
+        _write(
+            tmp_path,
+            _with_other(
+                _other(2, pushes={"X": _record("10:01", {"Value": "a"})}, writes=[confirmation]),
+                _other(None, notifications={"Y": _record("10:02", {"Value": "b"}, 4)}),
+            ),
+        )
+    )
+
+    text = evidence.summary(loaded)
+    assert "| 2: LeakDetector_L1_T | push | X | 1 | 1 | 10:01 |" in text
+    assert "| 2: LeakDetector_L1_T | confirmation | changeSetpoint | 1 |  | 10:03 |" in text
+    assert "| not in the account | notification | Y | 4 | 1 | 10:02 |" in text
+    found = evidence.find(loaded, "value")
+    assert '| other: 2: LeakDetector_L1_T | push X | Value | "a" |' in found
+    assert '| other: not in the account | notification Y | Value | "b" |' in found
+
+
+def test_summary_tells_no_other_traffic_from_a_file_without_the_record(
+    tmp_path: pathlib.Path,
+) -> None:
+    quiet = evidence.summary(evidence.load(_write(tmp_path, _with_other())))
+    older = evidence.summary(evidence.load(_write(tmp_path, _download())))
+
+    heading = "## Traffic the integration has no use for\n\n"
+    assert heading + "None since the integration loaded." in quiet
+    assert heading + "not in this file" in older
+
+
+def test_diff_shows_what_an_unsupported_device_sent_in_between(tmp_path: pathlib.Path) -> None:
+    was = _other(2, pushes={"X": _record("10:01", {"Value": "a"})})
+    now = _other(
+        2,
+        pushes={"X": _record("10:05", {"Value": "b"}, 3)},
+        notifications={"Y": _record("10:06", {"Value": "c"})},
+        writes=[{"at": "10:07", "change": "changeSetpoint", "success": True}],
+    )
+    before = evidence.load(_write(tmp_path, _with_other(was), "a.json"))
+    after = evidence.load(_write(tmp_path, _with_other(now), "b.json"))
+    reloaded = evidence.load(_write(tmp_path, _with_other(now, since="later"), "c.json"))
+
+    text = evidence.diff(before, after)
+    assert "From 2: LeakDetector_L1_T\n\n- 2 x **X**\n  - `{\"Value\":\"b\"}`" in text
+    assert "- 1 x notification **Y**: first seen" in text
+    assert "- confirmation: changeSetpoint" in text
+    assert "- 3 x **X**: first seen" in evidence.diff(before, reloaded)
+    assert evidence.diff(after, after).endswith("has no use for\n\nNone.\n")
 
 
 # -- add-home ------------------------------------------------------------------

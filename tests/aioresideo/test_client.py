@@ -12,8 +12,10 @@ import time
 import aiohttp
 import pytest
 from aioresponses import CallbackResult, aioresponses
+from yarl import URL
 
 from custom_components.resideo.aioresideo import body
+from custom_components.resideo.aioresideo import client as client_module
 from custom_components.resideo.aioresideo.client import ResideoClient, ResideoCommand
 from custom_components.resideo.aioresideo.const import (
     API_BASE_URL,
@@ -321,6 +323,9 @@ async def test_negotiate_follows_the_answer_to_azure_signalr(session) -> None:
             payload={"connectionToken": "made-up-id"},
         )
         negotiated = await client.async_signalr_negotiate()
+        (call,) = m.requests[("POST", URL("https://example.service.signalr.net/client/negotiate?hub=h"))]
+    # A redirect would pick the next address in place of the checked one.
+    assert call.kwargs["allow_redirects"] is False
     # The token goes on the upgrade as a header, never in the URL.
     assert negotiated == {
         "wss_url": "wss://example.service.signalr.net/client/?hub=h&id=made-up-id",
@@ -335,6 +340,8 @@ async def test_negotiate_follows_the_answer_to_azure_signalr(session) -> None:
         "https://192.168.1.1/client/?hub=h",
         "https://example.service.signalr.net.example.com/client/?hub=h",
         "https://example.service.signalr.net@192.168.1.1/client/?hub=h",
+        "https://user:pass@example.service.signalr.net/client/?hub=h",
+        "https://[::1%.service.signalr.net]/client/?hub=h",  # this machine, with a zone
         "https://example.service.signalr.net/reboot#",  # cuts off the path appended to it
         5,
     ],
@@ -361,6 +368,22 @@ async def test_a_body_past_the_size_limit_is_a_connection_error(
     with aioresponses() as m:
         m.get(DEVICE_URL, body="x" * 4096, headers=headers)
         with pytest.raises(ResideoConnectionError, match="too large"):
+            await client.get_device(MAC)
+
+
+async def test_a_connection_dropped_in_the_middle_of_a_body_is_a_connection_error(
+    session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """aiohttp raises this one while the body is read, after the request itself succeeded."""
+
+    async def dropped(_resp: aiohttp.ClientResponse) -> str:
+        raise aiohttp.ClientPayloadError("Response payload is not completed")
+
+    monkeypatch.setattr(client_module, "read_text", dropped)
+    client = _fresh_client(session)
+    with aioresponses() as m:
+        m.get(DEVICE_URL, payload={})
+        with pytest.raises(ResideoConnectionError, match="read failed"):
             await client.get_device(MAC)
 
 

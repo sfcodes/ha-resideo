@@ -167,7 +167,7 @@
               "ScheduleSubtype": "NA"
             },
             "DemandResponseState": {
-              "StartTimeUtc": "2026-09-18T21:00:00.000+00:00",
+              "StartTimeUtc": "**REDACTED**",
               "EventId": 61993,
               "AffectedDevices": [
                 "Hvac"
@@ -225,10 +225,10 @@
                 "Reason": "System operating normally"
               },
               "LastCheckedResponse": {
-                "Time": "2026-12-07T15:01:01.000+00:00",
+                "Time": "**REDACTED**",
                 "Status": "No error"
               },
-              "LastUpdated": "2026-11-03T02:24:15.000+00:00"
+              "LastUpdated": "**REDACTED**"
             },
             "ZoneData": {
               "ZoneValues": {},
@@ -1325,10 +1325,10 @@
                 "Reason": "System operating normally"
               },
               "LastCheckedResponse": {
-                "Time": "2026-12-07T06:32:53.000+00:00",
+                "Time": "**REDACTED**",
                 "Status": "No error"
               },
-              "LastUpdated": "2026-11-02T18:23:02.000+00:00"
+              "LastUpdated": "**REDACTED**"
             },
             "ZoneData": {
               "ZoneValues": {},

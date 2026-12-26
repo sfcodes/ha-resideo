@@ -79,6 +79,11 @@ _LOGGER = logging.getLogger(__name__)
 _MAC_IN_PATH = re.compile(r"(?<=/)[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")
 
 
+# A DNS name and nothing else: an IPv6 address can carry a zone, and "::1%.service.signalr.net"
+# ends the right way too.
+_SIGNALR_HOST = re.compile(rf"[a-z0-9.-]+{re.escape(SIGNALR_HOST_SUFFIX)}", re.ASCII)
+
+
 def _is_signalr_url(url: object) -> bool:
     """Whether a negotiate answer's URL is an https address on Azure SignalR, and all of it is
     sent: a fragment would cut off the path this client appends."""
@@ -90,7 +95,9 @@ def _is_signalr_url(url: object) -> bool:
         return False
     return (
         parsed.scheme == "https"
-        and (parsed.host or "").endswith(SIGNALR_HOST_SUFFIX)
+        and _SIGNALR_HOST.fullmatch((parsed.host or "").lower()) is not None
+        and parsed.user is None
+        and parsed.password is None
         and not parsed.fragment
         and "#" not in url
     )
@@ -255,6 +262,10 @@ class ResideoClient:
                 return text
         except TimeoutError as err:  # timed out while reading the body
             raise ResideoConnectionError(f"{method} {route} read timed out") from err
+        except aiohttp.ClientError as err:  # the connection dropped in the middle of the body
+            raise ResideoConnectionError(
+                f"{method} {route} read failed: {_route(str(err))}"
+            ) from err
         finally:
             await resp.release()
 
@@ -372,6 +383,8 @@ class ResideoClient:
             return conn
         except TimeoutError as err:
             raise ResideoConnectionError("Azure SignalR negotiate read timed out") from err
+        except aiohttp.ClientError as err:
+            raise ResideoConnectionError(f"Azure SignalR negotiate read failed: {err}") from err
         finally:
             await resp.release()
 

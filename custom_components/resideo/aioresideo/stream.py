@@ -43,6 +43,9 @@ from .objects.events import ResideoEvent, parse_event
 
 _LOGGER = logging.getLogger(__name__)
 
+# What a lost or refused connection raises.
+_CONNECTION_ERRORS = (ResideoError, aiohttp.ClientError, OSError, TimeoutError)
+
 RS = SIGNALR_RECORD_SEPARATOR
 _HANDSHAKE_FRAME = json.dumps(SIGNALR_HANDSHAKE) + RS
 _PING_FRAME = json.dumps({"type": 6}) + RS
@@ -109,15 +112,16 @@ class ResideoStream:
                 if not adopt:
                     await self._connect_once()
                 adopt = False
-                backoff = 1.0
                 await self._recv_loop()  # returns when the socket closes
-                failures = 0  # it connected and ran; a subscribe refused each time never does
+                # It connected and ran. Connecting alone is not enough: a subscribe refused each
+                # time connects too, and would be tried again every second for good.
+                failures = 0
+                backoff = 1.0
             except asyncio.CancelledError:
                 raise
             except ResideoAuthError as err:
                 _LOGGER.error("SignalR auth failure (fatal): %s", err)
-                if self._on_error is not None:
-                    self._on_error(err)  # coordinator surfaces this as reauth
+                self._report_error(err)  # coordinator surfaces this as reauth
                 self._closing = True  # stop the supervisor; reauth/reload owns recovery
             except Exception as err:
                 # Every error, not only the expected ones (a timeout, a ResideoError, an aiohttp
@@ -125,7 +129,12 @@ class ResideoStream:
                 # left it would end the task for good, with the entities showing their last
                 # values as current and nothing left to reconnect.
                 _LOGGER.warning(
-                    "SignalR error: %s: %s (reconnect in %.0fs)", type(err).__name__, err, backoff
+                    "SignalR error: %s: %s (reconnect in %.0fs)",
+                    type(err).__name__,
+                    err,
+                    backoff,
+                    # Where it came from, for one that is a fault here and not in the connection.
+                    exc_info=None if isinstance(err, _CONNECTION_ERRORS) else err,
                 )
                 failures += 1
                 # The connection is cycled every few minutes for a fresh feed, so now and then an
@@ -134,14 +143,23 @@ class ResideoStream:
                 # turned every entity unavailable until the retry. The second in a row is real,
                 # and so is a 503 the first time: that is Resideo refusing, not a slow answer.
                 refused = isinstance(err, ResideoUnavailableError)
-                if (failures > 1 or refused) and self._on_error is not None:
-                    self._on_error(err)
+                if failures > 1 or refused:
+                    self._report_error(err)
             finally:
                 await self._teardown_socket()
             if self._closing:
                 break
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, _BACKOFF_CAP)
+
+    def _report_error(self, err: Exception) -> None:
+        """Hand an error to the caller, whose own failure must not end the supervisor."""
+        if self._on_error is None:
+            return
+        try:
+            self._on_error(err)
+        except Exception:
+            _LOGGER.exception("Resideo on_error callback raised")
 
     async def async_stop(self) -> None:
         """Best-effort graceful teardown (unsubscribe + close)."""
@@ -242,7 +260,10 @@ class ResideoStream:
                 else:
                     _LOGGER.debug("SignalR invocation error: %s", obj["error"])
             return
-        if mtype == 1 and obj.get("target") == "events":
+        if mtype == 1 and obj.get("target") != "events":
+            _LOGGER.debug("SignalR message for an unknown target: %s", obj.get("target"))
+            return
+        if mtype == 1:
             arguments = obj.get("arguments")
             for arg in arguments if isinstance(arguments, list) else []:
                 self._dispatch_event(arg)

@@ -16,6 +16,7 @@ from custom_components.resideo.aioresideo import (
     ResideoChangeConfirm,
     ResideoLiveFeed,
     ResideoStream,
+    ResideoUnknownEvent,
     parse_event,
 )
 from custom_components.resideo.aioresideo.client import ResideoClient
@@ -54,8 +55,14 @@ def test_parse_change_request(fixture_loader) -> None:
 
 def test_parse_garbage_returns_none() -> None:
     assert parse_event("not json") is None
-    assert parse_event({"NotificationType": "SomethingElse", "Body": {}}) is None
+    assert parse_event({"Body": {}}) is None
     assert parse_event(123) is None  # type: ignore[arg-type]
+
+
+def test_a_notification_of_an_unknown_type_is_kept_as_it_arrived() -> None:
+    """The type and body are made up: what matters is that neither has to be known."""
+    event = parse_event({"NotificationType": "SomethingElse", "DeviceId": "D", "Body": {"a": 1}})
+    assert event == ResideoUnknownEvent("D", "SomethingElse", {"a": 1})
 
 
 def test_iter_locations(accounts) -> None:
@@ -218,6 +225,85 @@ async def test_a_refused_upgrade_does_not_put_the_access_token_in_the_error() ->
     # A logged traceback prints the cause and the context too.
     assert raised.value.__cause__ is None
     assert raised.value.__suppress_context__
+
+
+async def test_the_upgrade_carries_the_access_token_in_its_header_only() -> None:
+    """Without it Azure refuses the connection and there is no live feed at all."""
+    sent: dict[str, object] = {}
+
+    class Session:
+        async def ws_connect(self, url: str, *, headers: dict[str, str], **_kwargs: object) -> None:
+            sent.update(url=url, headers=headers)
+            raise aiohttp.ClientConnectionError
+
+    class Client(_RefusedClient):
+        session = Session()
+
+    stream = ResideoStream(Client(), "node", ["AABBCCDDEEFF"], lambda _ev: None)
+    with pytest.raises(ResideoConnectionError):
+        await stream.async_connect_once_or_raise()
+
+    assert sent["headers"]["Authorization"] == "Bearer made-up-jwt"
+    assert "made-up-jwt" not in sent["url"]
+
+
+async def test_an_error_after_every_connect_is_retried_less_and_less_often(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each attempt costs a negotiate and a full read of every thermostat. A connection that
+    ran starts the wait over."""
+    stream = ResideoStream(None, "node", ["AABBCCDDEEFF"], lambda _ev: None)
+    attempts = 0
+    waits: list[float] = []
+
+    async def connect_once() -> None:
+        nonlocal attempts
+        attempts += 1
+
+    async def recv_loop() -> None:
+        if attempts == 4:
+            return
+        if attempts == 6:
+            stream._closing = True
+        raise ResideoConnectionError("SubscribeSignalRV2 rejected: no")
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(stream, "_connect_once", connect_once)
+    monkeypatch.setattr(stream, "_recv_loop", recv_loop)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+
+    await stream.async_run()
+
+    assert waits == [1.0, 2.0, 4.0, 1.0, 2.0]
+
+
+async def test_a_failing_error_callback_does_not_end_the_supervisor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def on_error(_err: Exception) -> None:
+        raise RuntimeError("the callback's own fault")
+
+    stream = ResideoStream(None, "node", ["AABBCCDDEEFF"], lambda _ev: None, on_error=on_error)
+    attempts = 0
+
+    async def connect_once() -> None:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 4:
+            stream._closing = True
+        raise ResideoConnectionError("SignalR WSS connect failed")
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(stream, "_connect_once", connect_once)
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+
+    await stream.async_run()
+
+    assert attempts == 4
 
 
 async def test_an_unexpected_error_does_not_end_the_supervisor(

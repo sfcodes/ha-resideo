@@ -263,9 +263,10 @@ logger:
 diagnostics**. It's the raw device state plus your account's regional settings (country,
 locale, time zone), with tokens, serial numbers, MAC addresses, room and device names, and
 anything else identifying you or your home already scrubbed — perfect for bug reports. It
-also carries a sample of every live update Resideo has pushed and every command the
-integration has sent since it last loaded. So to show how something behaves, do it first (in
-the Resideo Connect app or in Home Assistant), then download.
+also carries a sample of every live update Resideo has pushed, devices that aren't supported
+yet included, and every command the integration has sent since it last loaded. So to show how
+something behaves, do it first (in the Resideo Connect app or in Home Assistant), then
+download.
 
 **Filing an issue?** Bring receipts: the Home Assistant and integration versions, the
 diagnostics file, and a debug log covering the moment things went sideways (after a read

@@ -306,10 +306,10 @@
                 "Reason": "System operating normally"
               },
               "LastCheckedResponse": {
-                "Time": "2026-12-07T06:08:24.000+00:00",
+                "Time": "**REDACTED**",
                 "Status": "No error"
               },
-              "LastUpdated": "2026-05-06T21:19:30.000+00:00"
+              "LastUpdated": "**REDACTED**"
             },
             "ZoneData": {
               "ZoneValues": {},

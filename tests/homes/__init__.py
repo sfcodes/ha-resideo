@@ -24,9 +24,14 @@ def load_home(name: str) -> dict[str, Any]:
 
 def captured_pushes(device: dict[str, Any]) -> list[tuple[str, Any]]:
     """Every push payload one thermostat's capture holds, as ``(type, value)``, oldest first."""
+    return captured(device, "pushes")
+
+
+def captured(device: dict[str, Any], what: str) -> list[tuple[str, Any]]:
+    """``pushes``, or the ``notifications`` of an ``other_traffic`` entry, the same way."""
     samples = [
         (sample["at"], name, sample["value"])
-        for name, push in (device.get("pushes") or {}).items()
+        for name, push in (device.get(what) or {}).items()
         for shape in push["shapes"]
         for sample in shape["samples"]
     ]
