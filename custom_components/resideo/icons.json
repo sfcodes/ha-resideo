@@ -53,6 +53,8 @@
     },
     "switch": {
       "feels_like": { "default": "mdi:thermometer-lines" },
+      "auto_brightness": { "default": "mdi:brightness-auto" },
+      "idle_screen_motion_trigger": { "default": "mdi:motion-sensor" },
       "adaptive_recovery": { "default": "mdi:autorenew" },
       "schedule": { "default": "mdi:calendar-check" },
       "emergency_heat": { "default": "mdi:radiator" },
@@ -62,10 +64,16 @@
       "thermostat_room_priority": { "default": "mdi:home-thermometer" }
     },
     "select": {
-      "occupancy_sensitivity": { "default": "mdi:motion-sensor" }
+      "occupancy_sensitivity": { "default": "mdi:motion-sensor" },
+      "auto_brightness_offset": { "default": "mdi:brightness-auto" },
+      "idle_screen_style": { "default": "mdi:monitor-dashboard" },
+      "idle_screen_color": { "default": "mdi:palette" },
+      "idle_screen_contrast": { "default": "mdi:contrast-circle" }
     },
     "number": {
       "freeze_protection_low_limit": { "default": "mdi:snowflake-thermometer" },
+      "active_brightness": { "default": "mdi:brightness-7" },
+      "inactive_brightness": { "default": "mdi:brightness-4" },
       "humidifier_setpoint": { "default": "mdi:air-humidifier" },
       "dehumidifier_setpoint": { "default": "mdi:air-humidifier-off" },
       "heat_setpoint_min": { "default": "mdi:fire" },

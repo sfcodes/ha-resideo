@@ -61,6 +61,9 @@ Entities only appear when your hardware actually supports them — no dead tiles
 | Heat/Cool setpoint min & max | `number` | Guardrails for the setpoint range |
 | Freeze protection floor | `number` | A 35–45 °F "pipes shall not freeze" floor |
 | Humidifier / Dehumidifier setpoint | `number` | The humidity to work up or down to, in steps of 5%. Shown only when the thermostat reports them |
+| Auto-brightness, Idle screen wakes on motion | `switch` | The app's Display settings. Shown only when the thermostat reports them |
+| Auto-brightness offset, Idle screen style, color & contrast | `select` | The app's three offsets, eight styles, seven colors and three contrasts. Style 6 has no color, and a black or white background for a contrast |
+| Active / Inactive brightness | `number` | The screen's two manual levels. Available while Auto-brightness is off; the offset is available while it is on, as in the app |
 
 <details>
 <summary>The nerd drawer: ~45 diagnostic entities, if you're into that</summary>

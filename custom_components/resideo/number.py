@@ -32,7 +32,12 @@ from .coordinator import (
     ResideoDataUpdateCoordinator,
     ResideoDeviceData,
 )
-from .entity import OptimisticWriteMixin, ResideoEntity
+from .entity import (
+    OptimisticWriteMixin,
+    ResideoDisplaySettingEntity,
+    ResideoEntity,
+    backlight_is_writable,
+)
 
 # Writes are commands; serialize service calls per platform (reads are pure push).
 PARALLEL_UPDATES = 1
@@ -173,7 +178,64 @@ async def async_setup_entry(
             for desc in SETPOINT_LIMIT_NUMBERS
             if desc.exists_fn(data)
         )
+        if backlight_is_writable(data.configuration):
+            entities.extend(
+                ResideoBrightnessNumber(coordinator, mac, key, field)
+                for key, field in BRIGHTNESS_NUMBERS
+                if {"Minimum", "Maximum"}
+                <= set(data.configuration.backlight_capability.get(field) or {})
+            )
     async_add_entities(entities)
+
+
+# (key, key in Backlight and in BacklightCapability)
+BRIGHTNESS_NUMBERS = (("active_brightness", "Active"), ("inactive_brightness", "Inactive"))
+
+
+class ResideoBrightnessNumber(ResideoDisplaySettingEntity, NumberEntity):
+    """The app's Active / Inactive Brightness Level.
+
+    The app shows them in place of the offset while auto-brightness is off, so with it on
+    these are unavailable (the thermostat keeps both levels meanwhile). In the app, dragging Active below
+    Inactive took Inactive down with it; the same is done here, and an Inactive above Active
+    is refused, since what the thermostat does with one was never seen.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_native_step = 1
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(
+        self, coordinator: ResideoDataUpdateCoordinator, mac: str, key: str, field: str
+    ) -> None:
+        super().__init__(coordinator, mac, key, "backlight", field)
+        self._attr_translation_key = key
+        limits = coordinator.data[mac].configuration.backlight_capability[field]
+        self._attr_native_min_value = limits["Minimum"]
+        self._attr_native_max_value = limits["Maximum"]
+
+    @property
+    def available(self) -> bool:
+        return super().available and not self._pending("AutoBacklightLevel")
+
+    @property
+    def native_value(self) -> float | None:
+        return self._value
+
+    async def async_set_native_value(self, value: float) -> None:
+        level = int(value)
+        if self._field == "Inactive":
+            active = self._pending("Active")
+            if level > active:
+                raise ServiceValidationError(
+                    f"Inactive brightness can't be above Active brightness ({active}). "
+                    "Raise Active brightness first."
+                )
+            await self._async_write(level)
+        elif self._pending("Inactive") > level:
+            await self._async_write(level, Inactive=level)
+        else:
+            await self._async_write(level)
 
 
 class ResideoNumber(OptimisticWriteMixin, ResideoEntity, NumberEntity):

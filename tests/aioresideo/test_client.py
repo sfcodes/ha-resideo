@@ -135,6 +135,47 @@ async def test_command_callback_gets_a_refused_write_and_the_error_still_raises(
     assert command.error.body == {"error": "bad value"}
 
 
+async def test_display_commands_send_the_blocks_a_thermostat_reports(session) -> None:
+    """The bodies are the blocks of /configuration, with the two levels under other names."""
+    reported = load_home("elitepro-s1200-redlink")["data"]["devices"][0]["configuration"]["Reported"]
+    backlight = reported["Backlight"]
+    idle_screen = reported["DisplayConfiguration"]["IdleScreenConfiguration"]
+    seen: list[ResideoCommand] = []
+    client = _fresh_client(session, command_cb=seen.append)
+
+    with aioresponses() as m:
+        m.put(f"{DEVICE_URL_V1}/backlightConfiguration", status=202, payload={"TransactionId": "t1"})
+        m.put(f"{DEVICE_URL_V1}/backlightConfiguration", status=202, payload={"TransactionId": "t2"})
+        m.put(f"{DEVICE_URL_V1}/displayConfiguration", status=202, payload={"TransactionId": "t3"})
+        await client.set_backlight_configuration(
+            MAC,
+            active=backlight["Active"],
+            inactive=backlight["Inactive"],
+            auto=backlight["AutoBacklightLevel"],
+            remote_change_indication=backlight["RemoteChangeIndication"],
+            auto_level=backlight["AutoLevel"],
+        )
+        await client.set_backlight_configuration(
+            MAC, active=10, inactive=10, auto=False, remote_change_indication=True
+        )
+        await client.set_display_configuration(MAC, idle_screen)
+
+    with_auto, without_auto, display = (command.body for command in seen)
+    assert with_auto == {
+        "ActiveIntensity": 10,
+        "InactiveIntensity": 10,
+        "AutoBacklightLevel": True,
+        "RemoteChangeIndication": True,
+        "AutoLevel": 5,
+        "ChannelId": "ds-notification-service",
+    }
+    assert "AutoLevel" not in without_auto
+    assert display == {
+        "IdleScreenConfiguration": idle_screen,
+        "ChannelId": "ds-notification-service",
+    }
+
+
 async def test_humidity_setpoints_send_the_bodies_a_device_confirmed(session) -> None:
     """The bodies are the ones a home's thermostat accepted and confirmed."""
     device = load_home("elitepro-s1200-eim-redlink")["data"]["devices"][0]

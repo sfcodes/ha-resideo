@@ -57,6 +57,8 @@ WRITE_METHODS = (
     "async_set_dehumidifier_setpoint",
     "async_set_setpoint_capabilities",
     "async_set_accessory_value",
+    "async_set_backlight_configuration",
+    "async_set_display_configuration",
 )
 
 

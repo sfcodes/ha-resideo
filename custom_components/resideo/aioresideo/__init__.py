@@ -158,6 +158,14 @@ class Resideo:
     async def async_set_feels_like(self, mac: str, enabled: bool) -> dict[str, Any]:
         return await self.client.set_feels_like(mac, enabled)
 
+    async def async_set_backlight_configuration(self, mac: str, **kw: Any) -> dict[str, Any]:
+        return await self.client.set_backlight_configuration(mac, **kw)
+
+    async def async_set_display_configuration(
+        self, mac: str, idle_screen: dict[str, Any]
+    ) -> dict[str, Any]:
+        return await self.client.set_display_configuration(mac, idle_screen)
+
     async def async_set_adaptive_recovery(self, mac: str, mode: str) -> dict[str, Any]:
         return await self.client.set_adaptive_recovery(mac, mode)
 
