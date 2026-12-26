@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -184,11 +185,14 @@ async def test_empty_account_fails_setup_with_platform_hint(
     assert "separate Resideo system" in mock_config_entry.reason
 
 
+@pytest.mark.parametrize(
+    "error", [ResideoConnectionError("negotiate failed"), ValueError("nobody expected this")]
+)
 async def test_stream_connect_failure_retries_setup(
-    hass: HomeAssistant, mock_config_entry, mock_api, monkeypatch
+    hass: HomeAssistant, mock_config_entry, mock_api, monkeypatch, error: Exception
 ) -> None:
     async def _fail(self, timeout: float = 30.0) -> None:
-        raise ResideoConnectionError("negotiate failed")
+        raise error
 
     monkeypatch.setattr(FakeStream, "async_connect_once_or_raise", _fail)
     mock_config_entry.add_to_hass(hass)

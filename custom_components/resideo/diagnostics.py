@@ -41,12 +41,18 @@ TO_REDACT = {
     "LastConnectivityStatusChange",
 }
 
-# ``Reported.DataSyncInfo.TransactionId`` is not the id of a command: it stays the same for
-# months, so it would tie two files, posted by anyone anywhere, to one thermostat. Blanked by
-# where it sits, because the ids under ``writes`` and in pushes are per command and are what
-# matches a command to its confirmation.
-SYNC_BLOCK = "DataSyncInfo"
-SYNC_TO_REDACT = {"TransactionId"}
+# Values that stay the same for weeks or months, so each would tie two files, posted by anyone
+# anywhere, to one thermostat. Blanked by the block they sit in, because the keys mean something
+# else elsewhere.
+BLOCK_TO_REDACT = {
+    # Not the id of a command. The ids under ``writes`` and in pushes are per command, and are
+    # what matches a command to its confirmation.
+    "DataSyncInfo": {"TransactionId"},
+    # When the firmware was installed and last checked for, to the millisecond.
+    "FirmwareSystem": {"LastUpdated", "Time"},
+    # When the utility's last event began.
+    "DemandResponseState": {"StartTimeUtc"},
+}
 
 # The account graph (/accounts) on top of the above: who the user is and where they live.
 # ``id`` covers the user/account/location/device node ids, and the two cross-references below
@@ -101,7 +107,7 @@ def _redact(data: Any, to_redact: set[str], macs: tuple[str, ...]) -> Any:
     return {
         key: REDACTED
         if _is_private(key, to_redact) and value not in (None, "")
-        else _redact(value, to_redact | SYNC_TO_REDACT if key == SYNC_BLOCK else to_redact, macs)
+        else _redact(value, to_redact | BLOCK_TO_REDACT.get(key, set()), macs)
         for key, value in data.items()
     }
 

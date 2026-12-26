@@ -436,7 +436,10 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         except ResideoAuthError as err:
             await self.async_stop_streams()
             raise ConfigEntryAuthFailed(str(err)) from err
-        except (ResideoError, OSError, TimeoutError) as err:
+        except Exception as err:
+            # Every error, as in the stream's own reconnect loop: one that got past this would
+            # leave the entry failed for good, which Home Assistant doesn't retry, and the
+            # streams already open would stay open.
             await self.async_stop_streams()
             raise ConfigEntryNotReady(f"SignalR stream failed to start: {err}") from err
 

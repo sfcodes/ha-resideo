@@ -417,10 +417,10 @@
                 "Reason": "System operating normally"
               },
               "LastCheckedResponse": {
-                "Time": "2026-12-07T18:13:10.000+00:00",
+                "Time": "**REDACTED**",
                 "Status": "No error"
               },
-              "LastUpdated": "2026-06-22T20:03:19.000+00:00"
+              "LastUpdated": "**REDACTED**"
             },
             "ZoneData": {
               "ZoneValues": {},

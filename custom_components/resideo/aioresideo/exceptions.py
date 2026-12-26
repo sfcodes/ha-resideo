@@ -69,7 +69,7 @@ class ResideoUnavailableError(ResideoApiError):
     Raised for *any* 503, not just the "planned maintenance" wording: that body is hand-written
     on Resideo's side and may be reworded, and the edge returns it before authentication, so
     there is nothing else to key on. ``service_message`` is Resideo's own text when the body
-    carried one, meant to be shown to the user verbatim.
+    carried one, as it arrived; ``availability.py`` makes it safe to show.
 
     Worth knowing when this fires: a 503 that *persists* is how Resideo retires a host. In
     September 2026 it moved the consumer API to ``api.ha.resideo.com`` and left the old host
