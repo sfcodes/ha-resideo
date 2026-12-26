@@ -17,6 +17,7 @@ from custom_components.resideo.aioresideo import (
     ResideoCommand,
     ResideoLiveFeed,
     ResideoPriority,
+    ResideoUnknownEvent,
     parse_event,
 )
 from custom_components.resideo.aioresideo.exceptions import ResideoConnectionError
@@ -62,6 +63,7 @@ async def test_diagnostics(
     assert device["configuration"]["Reported"]["TemperatureUnits"] == "F"
     assert device["pushes"] == {}
     assert device["writes"] == []
+    assert diag["other_traffic"] == []
     assert device["drift"] == {"pushes_merged_since_read": 0, "shadow": [], "rooms": []}
     # What the account holds survives by model and kind; the id that spells the kind does not.
     assert diag["account_devices"] == [
@@ -288,3 +290,58 @@ def test_scrub_blanks_what_would_tie_two_files_to_one_thermostat() -> None:
     assert [
         write["result"]["TransactionId"] for write in scrubbed["writes"] if write.get("result")
     ] == command_ids
+
+
+SMOKE_MAC = "DDEEFFAABBCC"  # the account fixture's second device, which isn't supported
+
+
+async def test_diagnostics_carry_what_an_unsupported_device_sent(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, init_integration, mock_api: AsyncMock
+) -> None:
+    """Support for a device starts from what it sends, and its owner has only this file to give.
+    The payload is a thermostat's, sent under the other device's id: only the id matters here."""
+    stream = mock_api.streams[0]
+    sensor = parse_event(load_fixture_json("live_sensor_remote.json"))
+    body = {**sensor.value, "id": "x", "Text": f"from {SMOKE_MAC}"}
+    stream.on_event(ResideoLiveFeed(SMOKE_MAC, "Sensor", body))
+    stream.on_event(ResideoChangeConfirm(SMOKE_MAC, "txn", "changeSetpoint", "AppInitiated", True))
+    stream.on_event(ResideoUnknownEvent(MAC, "SomethingElse", {"id": "x", "State": f"on {MAC}"}))
+    stream.on_event(ResideoUnknownEvent(None, "SomethingElse", "text"))
+    await advance_time(hass, 4)
+
+    diag = await get_diagnostics_for_config_entry(hass, hass_client, init_integration)
+
+    smoke, thermostat, nobody = diag["other_traffic"]
+    assert diag["account_devices"][smoke["account_device"] - 1]["model"] == "OneLink_SC"
+    value = smoke["pushes"]["Sensor"]["shapes"][0]["samples"][0]["value"]
+    assert value["AccessoryValue"]["BatteryStatus"] == "Ok"
+    assert value["AccessoryAttribute"]["SerialNumber"] == REDACTED
+    assert value["id"] == REDACTED
+    assert value["Text"] == f"from {REDACTED}"
+    # Whether a thermostat's push of that name is merged says nothing about this device.
+    assert "merged_in_memory" not in smoke["pushes"]["Sensor"]
+    assert smoke["writes"][0]["change"] == "changeSetpoint"
+    # A supported thermostat is here for the notification nobody knows, and for that only.
+    assert thermostat["account_device"] == 1
+    assert (thermostat["pushes"], thermostat["writes"]) == ({}, [])
+    unknown = thermostat["notifications"]["SomethingElse"]["shapes"][0]["samples"][0]["value"]
+    assert unknown == {"id": REDACTED, "State": f"on {REDACTED}"}
+    assert nobody["account_device"] is None
+    assert diag["devices"][0]["pushes"] == {}
+    assert MAC not in str(diag)
+    assert SMOKE_MAC not in str(diag)
+
+
+async def test_other_devices_stay_apart_and_nameless_when_the_account_cannot_be_read(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, init_integration, mock_api: AsyncMock
+) -> None:
+    for mac in (SMOKE_MAC, "112233445566"):  # the second joined after the integration loaded
+        mock_api.streams[0].on_event(ResideoLiveFeed(mac, "ScheduleStatus", {"Value": mac}))
+    mock_api.async_get_accounts.side_effect = ResideoConnectionError("cloud unreachable")
+
+    diag = await get_diagnostics_for_config_entry(hass, hass_client, init_integration)
+
+    assert [entry["account_device"] for entry in diag["other_traffic"]] == [None, None]
+    for entry in diag["other_traffic"]:
+        sample = entry["pushes"]["ScheduleStatus"]["shapes"][0]["samples"][0]
+        assert sample["value"] == {"Value": REDACTED}

@@ -21,6 +21,7 @@ from .aioresideo import (
     ResideoChangeConfirm,
     ResideoCommand,
     ResideoLiveFeed,
+    ResideoUnknownEvent,
 )
 
 # A push type can arrive in several shapes (a ``Sensor`` push from the thermostat carries
@@ -57,13 +58,42 @@ class _PushType:
     count: int = 0
     shapes: dict[Any, _Shape] = field(default_factory=dict)  # least recently seen first
 
+    def record(self, value: Any, now: str) -> None:
+        """Count one payload and keep it as a sample of its shape."""
+        self.last_seen = now
+        self.count += 1
+        key = _shape(value)
+        shape = self.shapes.pop(key, None) or _Shape()
+        self.shapes[key] = shape  # re-inserted last, so the dict stays ordered by recency
+        shape.count += 1
+        shape.samples.append({"at": now, "value": deepcopy(value)})
+        if len(self.shapes) > PUSH_SHAPES:
+            del self.shapes[next(iter(self.shapes))]
+
+    def as_dict(self) -> dict[str, Any]:
+        """The record as diagnostics carry it, each shape's newest samples first."""
+        return {
+            "count": self.count,
+            "first_seen": self.first_seen,
+            "last_seen": self.last_seen,
+            "shapes": [
+                {"count": shape.count, "samples": list(reversed(shape.samples))}
+                for shape in reversed(self.shapes.values())
+            ],
+        }
+
 
 class ResideoCapture:
-    """Bounded record of the pushes received and the commands sent, per thermostat."""
+    """Bounded record of the pushes received and the commands sent, per device.
+
+    The live stream covers a whole location, so devices this integration doesn't support are
+    on record too. That is the evidence support for one starts from.
+    """
 
     def __init__(self) -> None:
         self.since = _now()
         self._pushes: dict[str | None, dict[str, _PushType]] = {}
+        self._notifications: dict[str | None, dict[str, _PushType]] = {}
         self._writes: dict[str | None, deque[dict[str, Any]]] = {}
         self._merged_since_read: dict[str, int] = {}
 
@@ -86,18 +116,16 @@ class ResideoCapture:
     def record_push(self, event: ResideoLiveFeed) -> None:
         """Count one ``LiveFeedEvent`` and keep its payload as a sample of its shape."""
         now = _now()
-        push = self._pushes.setdefault(event.device_id, {}).setdefault(
+        self._pushes.setdefault(event.device_id, {}).setdefault(
             str(event.property_name), _PushType(first_seen=now)
-        )
-        push.last_seen = now
-        push.count += 1
-        key = _shape(event.value)
-        shape = push.shapes.pop(key, None) or _Shape()
-        push.shapes[key] = shape  # re-inserted last, so the dict stays ordered by recency
-        shape.count += 1
-        shape.samples.append({"at": now, "value": deepcopy(event.value)})
-        if len(push.shapes) > PUSH_SHAPES:
-            del push.shapes[next(iter(push.shapes))]
+        ).record(event.value, now)
+
+    def record_notification(self, event: ResideoUnknownEvent) -> None:
+        """Count one notification of a type the client doesn't know, and keep its body."""
+        now = _now()
+        self._notifications.setdefault(event.device_id, {}).setdefault(
+            event.notification_type, _PushType(first_seen=now)
+        ).record(event.body, now)
 
     def record_command(self, command: ResideoCommand) -> None:
         """Keep one command as sent, with the cloud's ``202`` body or its refusal."""
@@ -140,19 +168,31 @@ class ResideoCapture:
     def pushes(self, mac: str) -> dict[str, Any]:
         """Every push type seen for ``mac`` by name, each shape's newest samples first."""
         return {
-            name: {
-                "merged_in_memory": name in LIVE_FEED_MERGED_PROPERTIES,
-                "count": push.count,
-                "first_seen": push.first_seen,
-                "last_seen": push.last_seen,
-                "shapes": [
-                    {"count": shape.count, "samples": list(reversed(shape.samples))}
-                    for shape in reversed(push.shapes.values())
-                ],
-            }
+            name: {"merged_in_memory": name in LIVE_FEED_MERGED_PROPERTIES, **push.as_dict()}
             for name, push in sorted(self._pushes.get(mac, {}).items())
         }
 
     def writes(self, mac: str) -> list[dict[str, Any]]:
         """The commands sent to ``mac`` and the confirmations received, oldest first."""
         return list(self._writes.get(mac, ()))
+
+    def device_ids(self) -> list[str | None]:
+        """Every device anything is on record for (``None``: an event that named no device)."""
+        return list(dict.fromkeys([*self._pushes, *self._notifications, *self._writes]))
+
+    def unhandled(self, device_id: str | None, *, tracked: bool) -> dict[str, Any] | None:
+        """What one device sent that the integration does nothing with, ``None`` if nothing.
+
+        For a tracked thermostat that is the notifications of an unknown type alone: its pushes
+        and confirmations have a place of their own.
+        """
+        pushes = {} if tracked else self._pushes.get(device_id, {})
+        found = {
+            "pushes": {name: push.as_dict() for name, push in sorted(pushes.items())},
+            "writes": [] if tracked else list(self._writes.get(device_id, ())),
+            "notifications": {
+                name: notification.as_dict()
+                for name, notification in sorted(self._notifications.get(device_id, {}).items())
+            },
+        }
+        return found if any(found.values()) else None

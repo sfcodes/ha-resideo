@@ -2,8 +2,9 @@
 
 Dumps the raw API snapshots the coordinator holds — invaluable for a reverse-engineered API,
 where most bug reports come down to "what shape did the cloud actually send?" — plus the
-pushes received and the commands sent since the integration loaded (see ``capture.py``), and
-where the state held in memory has drifted from what the cloud reports right now.
+pushes received and the commands sent since the integration loaded (see ``capture.py``), what
+the account's other devices sent, and where the state held in memory has drifted from what the
+cloud reports right now.
 
 These files get attached to public issues and committed as test fixtures (``tests/homes``), so
 everything that identifies the person, the household or the hardware is blanked first (see
@@ -76,6 +77,10 @@ ACCOUNT_TO_REDACT = TO_REDACT | {
     "updatedAt",
 }
 
+# The sections those rules apply to. What an unsupported device sends is anyone's guess, so it
+# gets them as well.
+ACCOUNT_SECTIONS = {"account", "other_traffic"}
+
 # A key ending in "Name" holds text somebody chose — a room, a sensor, the thermostat, a
 # location (often a street address), a person — whatever the payload it turns up in. That
 # matters for pushes: their samples are dumped raw, including types nobody has seen yet. These
@@ -116,7 +121,9 @@ def scrub(diagnostics: dict[str, Any], macs: tuple[str, ...] = ()) -> dict[str, 
     """The diagnostics with everything private blanked. Scrubbing twice changes nothing, which
     is how a file is checked before it is committed (``scripts/evidence.py``)."""
     return {
-        section: _redact(value, ACCOUNT_TO_REDACT if section == "account" else TO_REDACT, macs)
+        section: _redact(
+            value, ACCOUNT_TO_REDACT if section in ACCOUNT_SECTIONS else TO_REDACT, macs
+        )
         for section, value in diagnostics.items()
     }
 
@@ -132,6 +139,26 @@ def _account_devices(accounts: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         {"model": d.model, "kind": d.device_kind, "supported": d.is_thermostat} for d in devices
     ]
+
+
+def _other_traffic(
+    coordinator: ResideoDataUpdateCoordinator, account_macs: list[str | None]
+) -> list[dict[str, Any]]:
+    """What arrived that the integration does nothing with, per device that sent it.
+
+    ``account_device`` is the device's place in ``account_devices``, counted from 1: its MAC
+    can't be in the file, and two devices of one model couldn't be told apart otherwise. It is
+    ``None`` for a device the account doesn't list, and when the account couldn't be read.
+    """
+    traffic = []
+    for device_id in coordinator.capture.device_ids():
+        found = coordinator.capture.unhandled(device_id, tracked=device_id in coordinator.data)
+        if found is None:
+            continue
+        listed = device_id is not None and device_id in account_macs
+        number = account_macs.index(device_id) + 1 if listed else None
+        traffic.append({"account_device": number, **found})
+    return traffic
 
 
 _ABSENT = object()
@@ -193,18 +220,25 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ResideoConfigEntry
 ) -> dict[str, Any]:
     """Return redacted diagnostics: entry data, the account graph, and per device its raw
-    snapshots, the pushes received, the commands sent, and the drift from the cloud."""
+    snapshots, the pushes received, the commands sent, and the drift from the cloud, then what
+    the integration received and has no use for."""
     coordinator = entry.runtime_data
     capture = coordinator.capture
-    macs = tuple(coordinator.data)
     # The account graph isn't cached (setup only keeps what it derives from it), so fetch it
     # fresh; a failure must not cost the user the device snapshots they came for.
     account_devices: list[dict[str, Any]] = []
+    account_macs: list[str | None] = []
     try:
         account: dict[str, Any] = await coordinator.api.async_get_accounts()
         account_devices = _account_devices(account)
+        account_macs = [d.get("deviceId") for d in ResideoClient.iter_devices(account)]
     except ResideoError as err:
         account = {"error": str(err)}
+    # Every device's, not only the thermostats': the others' traffic is in the file as well, and
+    # one may have joined the account since the integration loaded.
+    macs = tuple(
+        mac for mac in {*coordinator.all_macs, *account_macs, *capture.device_ids()} if mac
+    )
     diagnostics = scrub(
         {
             # Not the entry's title: the owner can type anything there.
@@ -223,9 +257,10 @@ async def async_get_config_entry_diagnostics(
                 }
                 for mac, data in coordinator.data.items()
             ],
+            "other_traffic": _other_traffic(coordinator, account_macs),
         },
         macs,
     )
-    for mac, device in zip(macs, diagnostics["devices"], strict=True):
+    for mac, device in zip(coordinator.data, diagnostics["devices"], strict=True):
         device["drift"] = _redact(await _drift(coordinator, mac, device, macs), TO_REDACT, macs)
     return diagnostics

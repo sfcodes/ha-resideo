@@ -34,7 +34,9 @@ with, for each thermostat:
 | `writes` | every command sent, the cloud's answer, the device's confirmation | that a command is accepted *and* applied |
 | `drift` | where the state built from pushes differs from a fresh read of the cloud | that pushes are merged into the right place |
 
-and every device in the account by model and kind (`account_devices`), supported or not.
+and every device in the account by model and kind (`account_devices`), supported or not. What
+the unsupported ones send is in `other_traffic`, with any notification of a type the client
+doesn't know. `account_device` there is the device's place in `account_devices`, from 1.
 
 - Recording starts when the integration loads, and starts over when it reloads or Home
   Assistant restarts. **Do the thing first, then download.**
@@ -69,8 +71,9 @@ python -m scripts.evidence summary a.json
 ```
 
 `summary` shows the devices in the account, the accessories, every push type and whether it
-is merged, the commands sent, and the drift. Start from what it shows, not from what the
-hardware ought to send. To see where one value lives, and what it has been:
+is merged, the commands sent, the drift, and what unsupported devices sent. Start from what it
+shows, not from what the hardware ought to send. To see where one value lives, and what it has
+been:
 
 ```bash
 # every snapshot, push, command, confirmation and drift row with that key, or named like it

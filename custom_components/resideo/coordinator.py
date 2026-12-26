@@ -182,6 +182,12 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         )
         async_clear_unavailable(self.hass, self.config_entry)
 
+    @property
+    def all_macs(self) -> tuple[str, ...]:
+        """The MAC of every device at the locations, thermostat or not: what redaction blanks."""
+        others = (mac for target in self._targets for mac in target.device_ids)
+        return tuple(dict.fromkeys([*self._macs, *others]))
+
     def _label(self, mac: str | None) -> str:
         """How a log line or an error names a thermostat: by its place in the account.
 
@@ -470,13 +476,12 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         # Imported here because diagnostics imports this module.
         from .diagnostics import scrub
 
-        macs = {*self._macs, *(mac for target in self._targets for mac in target.device_ids)}
         _LOGGER.debug(
             "%s %s %s: %s",
             kind,
             self._label(device_id),
             name,
-            scrub({section: value}, tuple(macs))[section],
+            scrub({section: value}, self.all_macs)[section],
         )
 
     @callback
@@ -502,6 +507,7 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             self.schedule_resync()
             return
         if isinstance(event, ResideoUnknownEvent):
+            self.capture.record_notification(event)
             # The whole account's rules: what such a body holds is anyone's guess.
             self._log_event(
                 "Unknown notification", event.device_id, event.notification_type, event.body, "account"
