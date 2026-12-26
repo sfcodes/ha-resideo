@@ -93,9 +93,9 @@ Vacation hold, Freeze protection, Away mode, and Commercial mode binary sensors.
 
 ## Installation
 
-The one-click way:
-
 Needs Home Assistant 2026.3 or newer.
+
+The one-click way:
 
 [![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sfcodes&repository=ha-resideo&category=integration)
 
