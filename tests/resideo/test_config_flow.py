@@ -10,8 +10,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.selector import TextSelector, TextSelectorType
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.resideo.aioresideo.const import REDIRECT_URI
@@ -232,6 +234,22 @@ async def test_login_form_remembers_the_email_on_retry(hass: HomeAssistant) -> N
         if key.description
     }
     assert suggested == {"email": "test@example.com"}
+
+
+@pytest.mark.parametrize(
+    ("step", "field"), [("login", CONF_PASSWORD), ("manual", CONF_REFRESH_TOKEN)]
+)
+async def test_secrets_are_not_shown_while_they_are_typed(
+    hass: HomeAssistant, step: str, field: str
+) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": step}
+    )
+
+    selector = result["data_schema"].schema[field]
+    assert isinstance(selector, TextSelector)
+    assert selector.config["type"] == TextSelectorType.PASSWORD
 
 
 async def test_login_without_refresh_token_aborts(hass: HomeAssistant) -> None:
