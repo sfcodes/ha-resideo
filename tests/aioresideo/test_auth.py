@@ -303,6 +303,15 @@ async def test_refresh_server_error_is_not_an_auth_error(session, status: int) -
     assert exc.value.retry_after == REFRESH_RETRY_AFTER
 
 
+async def test_refresh_refused_with_an_html_page_still_names_a_wait(session) -> None:
+    """A gateway in front of the login service answers in HTML; it is no verdict on the token."""
+    with aioresponses() as m:
+        m.post(OAUTH_TOKEN_URL, status=503, body="<html></html>", content_type="text/html")
+        with pytest.raises(ResideoConnectionError) as exc:
+            await ResideoAuth(session).refresh("rt")
+    assert exc.value.retry_after == REFRESH_RETRY_AFTER
+
+
 async def test_refresh_returns_tokens(session) -> None:
     with mocked() as m:
         m.post(OAUTH_TOKEN_URL, status=200, payload=TOKENS)

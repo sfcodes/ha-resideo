@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import codecs
+
 import aiohttp
 
 from .exceptions import ResideoConnectionError
@@ -28,4 +30,16 @@ async def read_text(resp: aiohttp.ClientResponse) -> str:
         if size > MAX_BODY_BYTES:
             raise ResideoConnectionError(f"response body too large (over {MAX_BODY_BYTES} bytes)")
         chunks.append(chunk)
-    return b"".join(chunks).decode(resp.get_encoding(), errors="replace")
+    return b"".join(chunks).decode(_charset(resp), errors="replace")
+
+
+def _charset(resp: aiohttp.ClientResponse) -> str:
+    """The charset the response names, or UTF-8 when it names none that exists.
+
+    Not ``resp.get_encoding()``: for a body that isn't declared JSON it guesses from the bytes
+    ``resp.read()`` keeps, and raises ``RuntimeError`` here, where nothing has called that.
+    """
+    try:
+        return codecs.lookup(resp.charset or "utf-8").name
+    except (LookupError, ValueError):
+        return "utf-8"

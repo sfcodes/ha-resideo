@@ -331,6 +331,19 @@ MAINTENANCE_BODY = {
 }
 
 
+@pytest.mark.parametrize(
+    "content_type", ["text/html", "text/plain", "text/html; charset=no-such-charset"]
+)
+async def test_a_body_that_is_not_declared_json_is_still_read(session, content_type: str) -> None:
+    """aiohttp guesses the charset of such a body from the whole of it, which is never kept here."""
+    client = ResideoClient(session, access_token="tok", expires_at=time.time() + 3600)
+    with aioresponses() as m:
+        m.get(DEVICE_URL, status=503, payload=MAINTENANCE_BODY, content_type=content_type)
+        with pytest.raises(ResideoUnavailableError) as exc:
+            await client.get_device(MAC)
+    assert exc.value.service_message == MAINTENANCE_BODY["message"]
+
+
 async def test_503_is_an_unavailable_error_carrying_resideos_own_words(session) -> None:
     """A refused request must be distinguishable from any other failure, and must keep the
     text verbatim — it is the only thing Resideo tells the user."""
