@@ -97,16 +97,20 @@ Needs Home Assistant 2026.3 or newer.
 
 The one-click way:
 
-[![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sfcodes&repository=ha-resideo&category=integration)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sfcodes&repository=ha-resideo&category=integration)
 
 The clicking-around way:
 
-1. HACS → Integrations → ⋮ → **Custom repositories** → add
-   `https://github.com/sfcodes/ha-resideo`, category **Integration**.
-2. Install **Resideo**, then restart Home Assistant.
+1. Settings → Marketplace → **Add from link** → paste
+   `https://github.com/sfcodes/ha-resideo` → **Add**. If you haven't connected GitHub yet, it
+   asks you to.
+2. Open **Resideo** in the list and install it, then restart Home Assistant.
+
+The Marketplace is built into Home Assistant 2026.11 and newer. On an older version, use HACS:
+⋮ → **Custom repositories** → add the same link, category **Integration**.
 
 <details>
-<summary>No HACS? The copy-paste classic</summary>
+<summary>No Marketplace or HACS? The copy-paste classic</summary>
 
 Copy `custom_components/resideo/` from the latest release into your Home Assistant
 `config/custom_components/` directory and restart. The integration is fully self-contained —
@@ -377,8 +381,8 @@ as a local Home Assistant dev instance under `config/` (gitignored), with
 
 **Releasing:** versioning is driven from `manifest.json` via `bump2version`
 (`.bumpversion.cfg`). Run the **Release** GitHub Action (choose patch/minor/major) — it runs
-the tests, bumps the version, pushes a `vX.Y.Z` tag, and drafts a GitHub Release. HACS installs
-from releases.
+the tests, bumps the version, pushes a `vX.Y.Z` tag, and drafts a GitHub Release. The
+Marketplace and HACS install from releases.
 
 ## License
 
