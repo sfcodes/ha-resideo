@@ -1,0 +1,21 @@
+{
+  "method": "PUT",
+  "url": "https://api.ha.resideo.com/ris-public-api/api/v1/devices/thermostats/AABBCCDDEEFF/temperatureBalancingAndMonitoring",
+  "status": 202,
+  "request_body": {
+    "SwitchPosition": "Auto",
+    "Rooms": [
+      1,
+      2
+    ],
+    "ChannelId": "ds-notification-service"
+  },
+  "response_body": {
+    "TransactionId": "<REDACTED>"
+  },
+  "confirmation": {
+    "change": "TemperatureBalancingAndMonitoringRequest",
+    "direction": "AppInitiated",
+    "success": true
+  }
+}

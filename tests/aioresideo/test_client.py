@@ -553,3 +553,38 @@ async def test_invalid_refresh_token_raises_auth_error(session) -> None:
         m.post(OAUTH_TOKEN_URL, status=401)
         with pytest.raises(ResideoAuthError):
             await client.async_ensure_token()
+
+
+@pytest.mark.parametrize(("action", "initial"), [("on", "off"), ("off", "on")])
+async def test_balance_room_temperature_preserves_the_current_rooms(
+    session, fixture_loader, device_shadow, action, initial
+) -> None:
+    write = fixture_loader("balance_write.json")
+    assert write["confirmation"]["success"] is True
+    settings = fixture_loader("balance.json")
+    device_shadow["Reported"].update(settings[initial])
+    position = settings[action]["TbmResponse"]["SwitchPosition"]
+    body = write["request_body"]
+    client = _fresh_client(session)
+    with aioresponses() as m:
+        for rooms in (body["Rooms"], body["Rooms"][1:]):
+            device_shadow["Reported"]["TbmResponse"]["Rooms"] = rooms
+            m.get(DEVICE_URL, payload=device_shadow)
+            m.put(write["url"], status=write["status"], payload=write["response_body"])
+            await client.set_temperature_balance(MAC, action == "on")
+            sent = m.requests[(write["method"], URL(write["url"]))][-1].kwargs["json"]
+            assert sent == {**body, "SwitchPosition": position, "Rooms": rooms}
+
+
+@pytest.mark.parametrize("missing", ["Rooms", "SwitchPosition", "Online"])
+async def test_no_balance_command_without_a_complete_read(
+    session, fixture_loader, device_shadow, missing
+) -> None:
+    reported = device_shadow["Reported"]
+    reported.update(fixture_loader("balance.json")["off"])
+    del (reported if missing == "Online" else reported["TbmResponse"])[missing]
+    with aioresponses() as m:
+        m.get(DEVICE_URL, payload=device_shadow)
+        with pytest.raises(ResideoError, match="temperature balance"):
+            await _fresh_client(session).set_temperature_balance(MAC, True)
+        assert not any(method == "PUT" for method, _ in m.requests)

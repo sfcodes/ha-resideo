@@ -50,6 +50,7 @@ WRITE_METHODS = (
     "async_set_hold",
     "async_set_priority",
     "async_set_feels_like",
+    "async_set_temperature_balance",
     "async_set_adaptive_recovery",
     "async_set_schedule_enabled",
     "async_set_freeze_protection",

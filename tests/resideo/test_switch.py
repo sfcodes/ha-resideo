@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.resideo.const import DOMAIN
 from tests.homes import load_home
 
-from .conftest import MAC, eid, home_api, setup_integration
+from .conftest import MAC, eid, home_api, load_fixture_json, setup_integration
 
 # The Guest Room remote air sensor in rooms.json.
 ACCESSORY_SWITCH_UID = f"{MAC}_room1_acc1_exclude_motion"
@@ -262,3 +262,39 @@ async def test_the_thermostats_own_room_can_be_deselected_but_not_the_last_room(
     # A thermostat with no room sensor has nothing to pick between.
     registry = er.async_get(hass)
     assert not registry.async_get_entity_id("switch", DOMAIN, f"{alone}_room0_room_priority")
+
+
+@pytest.mark.parametrize("state", ["off", "on"])
+async def test_balance_room_temperature_uses_the_switch_position(
+    hass, mock_config_entry, mock_api, device_shadow, state
+) -> None:
+    reported = device_shadow["Reported"]
+    reported.update(load_fixture_json("balance.json")[state])
+    # An enabled thermostat need not be asking the fan to run right now.
+    reported["TbmResponse"]["RequestFan"] = False
+    await setup_integration(hass, mock_config_entry, mock_api)
+    entity_id = eid(hass, "switch", f"{MAC}_balance_room_temperature")
+    switch = hass.states.get(entity_id)
+    assert switch.attributes["friendly_name"].endswith("Balance room temperature")
+    assert switch.state == state
+    target = "on" if state == "off" else "off"
+    await hass.services.async_call(
+        "switch", f"turn_{target}", {"entity_id": entity_id}, blocking=True
+    )
+    mock_api.async_set_temperature_balance.assert_awaited_once_with(MAC, target == "on")
+    assert hass.states.get(entity_id).state == target
+
+
+@pytest.mark.parametrize("empty_rooms", [False, True])
+async def test_no_balance_switch_without_a_room_selection(
+    hass, mock_config_entry, mock_api, device_shadow, empty_rooms
+) -> None:
+    reported = device_shadow["Reported"]
+    if empty_rooms:
+        reported.update(load_fixture_json("balance.json")["off"])
+        reported["TbmResponse"]["Rooms"] = []
+    else:
+        reported.pop("TbmResponse", None)
+    await setup_integration(hass, mock_config_entry, mock_api)
+    registry = er.async_get(hass)
+    assert not registry.async_get_entity_id("switch", DOMAIN, f"{MAC}_balance_room_temperature")

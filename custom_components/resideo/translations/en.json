@@ -193,6 +193,7 @@
     },
     "switch": {
       "feels_like": { "name": "Feels like" },
+      "balance_room_temperature": { "name": "Balance room temperature" },
       "auto_brightness": { "name": "Auto-brightness" },
       "idle_screen_motion_trigger": { "name": "Idle screen wakes on motion" },
       "adaptive_recovery": { "name": "Adaptive recovery" },
