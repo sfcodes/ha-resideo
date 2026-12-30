@@ -188,6 +188,7 @@ class OptimisticWriteMixin:
         super().__init__(*args, **kwargs)
         self._optimistic: dict[str, Any] = {}
         self._reconcile_unsub: CALLBACK_TYPE | None = None
+        self._reconcile_generation = 0
 
     # -- subclass hooks --------------------------------------------------------
     def _confirmed_values(self) -> dict[str, Any] | None:
@@ -230,10 +231,18 @@ class OptimisticWriteMixin:
             return
         if self._reconcile_unsub is not None:
             self._reconcile_unsub()
+        self._reconcile_generation += 1
+        generation = self._reconcile_generation
 
         async def _reconcile(_now: Any) -> None:
+            if generation != self._reconcile_generation:
+                return
             self._reconcile_unsub = None
             await self.coordinator.async_refresh()
+            # Cancelling a timer cannot stop a refresh already in flight. A newer
+            # write must keep its optimistic state until its own refresh or confirmation.
+            if generation != self._reconcile_generation:
+                return
             if self._optimistic:
                 for key in list(self._optimistic):
                     del self._optimistic[key]
@@ -244,6 +253,7 @@ class OptimisticWriteMixin:
 
     async def async_will_remove_from_hass(self) -> None:
         """Cancel a pending reconcile so it can't fire after the entity is gone."""
+        self._reconcile_generation += 1
         if self._reconcile_unsub is not None:
             self._reconcile_unsub()
             self._reconcile_unsub = None
