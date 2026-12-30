@@ -2,6 +2,7 @@
 
 Device switches map to consumer-API commands verified live (``resideo-api-spec.md`` §4):
 - **Feels Like** (``feelsLike`` → ``Reported.FeelsLikeEnabled``)
+- **Balance Room Temperature** (``temperatureBalancingAndMonitoring`` → ``Reported.TbmResponse.SwitchPosition``)
 - **Adaptive Recovery** (``adaptiveIntelligentRecovery`` ``Mode`` → ``Reported.ActiveAdaptiveRecoveryMode``)
 - **Schedule** (``schedule/enabled`` → ``Reported.ScheduleEnabled``)
 
@@ -82,6 +83,15 @@ DEVICE_SWITCHES: tuple[ResideoSwitchEntityDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         value_fn=lambda d: d.thermostat.feels_like_enabled,
         set_fn=lambda api, mac, on: api.async_set_feels_like(mac, on),
+    ),
+    ResideoSwitchEntityDescription(
+        key="balance_room_temperature",
+        translation_key="balance_room_temperature",
+        entity_category=EntityCategory.CONFIG,
+        value_fn=lambda d: d.thermostat.temperature_balance_enabled,
+        set_fn=lambda api, mac, on: api.async_set_temperature_balance(mac, on),
+        exists_fn=lambda d: d.thermostat.temperature_balance_enabled is not None
+        and d.thermostat.temperature_balance_rooms is not None,
     ),
     ResideoSwitchEntityDescription(
         key="adaptive_recovery",

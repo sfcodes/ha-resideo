@@ -158,6 +158,9 @@ class Resideo:
     async def async_set_feels_like(self, mac: str, enabled: bool) -> dict[str, Any]:
         return await self.client.set_feels_like(mac, enabled)
 
+    async def async_set_temperature_balance(self, mac: str, enabled: bool) -> dict[str, Any]:
+        return await self.client.set_temperature_balance(mac, enabled)
+
     async def async_set_backlight_configuration(self, mac: str, **kw: Any) -> dict[str, Any]:
         return await self.client.set_backlight_configuration(mac, **kw)
 

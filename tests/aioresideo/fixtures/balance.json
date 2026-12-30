@@ -1,0 +1,26 @@
+{
+  "off": {
+    "TbmResponse": {
+      "SwitchPosition": "Off",
+      "RoomDelta": 2.0,
+      "DisableInSleep": false,
+      "Rooms": [
+        1,
+        2
+      ],
+      "RequestFan": false
+    }
+  },
+  "on": {
+    "TbmResponse": {
+      "SwitchPosition": "Auto",
+      "RoomDelta": 2.0,
+      "DisableInSleep": false,
+      "Rooms": [
+        1,
+        2
+      ],
+      "RequestFan": true
+    }
+  }
+}

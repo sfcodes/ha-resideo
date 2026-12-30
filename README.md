@@ -55,6 +55,7 @@ Entities only appear when your hardware actually supports them — no dead tiles
 | Adaptive recovery active | `binary_sensor` | Pre-heating/cooling ahead of a schedule period |
 | Air filter, Fault | `binary_sensor` | Complains when something's wrong |
 | Feels like | `switch` | Target the perceived (feels-like) temperature instead of the measured one |
+| Balance room temperature | `switch` | Let the thermostat run the fan to even out temperatures in the rooms selected in the app. Shown when the thermostat reports the setting and selected rooms |
 | Adaptive recovery | `switch` | a.k.a. Smart Response |
 | Schedule | `switch` | Follow or ignore the programmed schedule |
 | Emergency heat | `switch` | Shown only when the thermostat reports emergency-heat support |

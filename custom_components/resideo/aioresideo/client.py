@@ -50,6 +50,7 @@ from .exceptions import (
     edge_message,
 )
 from .objects.account import ResideoLocation
+from .objects.device import ResideoThermostat
 
 # Called with the latest token dict whenever tokens are refreshed/rotated, so the caller
 # (e.g. the HA integration) can persist the new refresh token. May be sync or async.
@@ -481,6 +482,22 @@ class ResideoClient:
         omits it sets it ``false``). State reads from ``Reported.FeelsLikeEnabled``.
         """
         return await self._command(mac, "feelsLike", {"FeelsLikeEnabled": bool(enabled)})
+
+    async def set_temperature_balance(self, mac: str, enabled: bool) -> dict[str, Any]:
+        """Toggle Balance Room Temperature (see tests/aioresideo/fixtures/balance_write.json).
+
+        Read immediately before writing so a change to the rooms in the app since
+        our last refresh is preserved. The toggle sends only the position and rooms.
+        """
+        device = ResideoThermostat(await self.get_device(mac))
+        rooms = device.temperature_balance_rooms
+        if not device.online or device.temperature_balance_enabled is None or rooms is None:
+            raise ResideoError("Cannot read the current temperature balance settings")
+        return await self._command(
+            mac,
+            "temperatureBalancingAndMonitoring",
+            {"SwitchPosition": "Auto" if enabled else "Off", "Rooms": rooms},
+        )
 
     async def set_backlight_configuration(
         self,

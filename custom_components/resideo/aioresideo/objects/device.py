@@ -214,6 +214,20 @@ class ResideoThermostat(ResideoBaseObject):
         return bool(self.reported.get("FeelsLikeEnabled", False))
 
     @property
+    def temperature_balance_enabled(self) -> bool | None:
+        """The app's Balance Room Temperature setting. RequestFan is transient."""
+        position = self._r("TbmResponse", "SwitchPosition")
+        return position == "Auto" if position in ("Auto", "Off") else None
+
+    @property
+    def temperature_balance_rooms(self) -> list[int] | None:
+        """The room selection the toggle has to echo, independent of room priority."""
+        rooms = self._r("TbmResponse", "Rooms")
+        if not isinstance(rooms, list) or not rooms or not all(type(r) is int for r in rooms):
+            return None
+        return rooms
+
+    @property
     def backlight_state(self) -> str | None:
         return self.reported.get("BackLightState")
 
