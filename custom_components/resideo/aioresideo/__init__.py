@@ -177,6 +177,9 @@ class Resideo:
     ) -> dict[str, Any]:
         return await self.client.set_freeze_protection(mac, low_limit_degrees)
 
+    async def async_set_humidifier_enabled(self, mac: str, enabled: bool) -> dict[str, Any]:
+        return await self.client.set_humidifier_enabled(mac, enabled)
+
     async def async_set_humidifier_setpoint(self, mac: str, percent: float) -> dict[str, Any]:
         return await self.client.set_humidifier_setpoint(mac, percent)
 

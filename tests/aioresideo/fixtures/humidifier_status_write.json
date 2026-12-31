@@ -1,0 +1,17 @@
+{
+  "method": "PUT",
+  "url": "https://api.ha.resideo.com/ris-public-api/api/v1/devices/thermostats/AABBCCDDEEFF/humidifier/status",
+  "status": 202,
+  "request_body": {
+    "Enable": false,
+    "ChannelId": "ds-notification-service"
+  },
+  "response_body": {
+    "TransactionId": "<REDACTED>"
+  },
+  "confirmation": {
+    "change": "changeHumidifierEnabled",
+    "direction": "AppInitiated",
+    "success": true
+  }
+}

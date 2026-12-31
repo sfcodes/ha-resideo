@@ -558,6 +558,10 @@ class ResideoClient:
             mac, "freezeProtection", {"LowLimitDegrees": int(round(low_limit_degrees))}
         )
 
+    async def set_humidifier_enabled(self, mac: str, enabled: bool) -> dict[str, Any]:
+        """Toggle Use Humidification without changing the target (humidifier_status_write.json)."""
+        return await self._command(mac, "humidifier/status", {"Enable": enabled})
+
     async def set_humidifier_setpoint(self, mac: str, percent: float) -> dict[str, Any]:
         """Set the humidity the humidifier works up to (% RH).
 

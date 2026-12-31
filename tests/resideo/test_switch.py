@@ -262,3 +262,29 @@ async def test_the_thermostats_own_room_can_be_deselected_but_not_the_last_room(
     # A thermostat with no room sensor has nothing to pick between.
     registry = er.async_get(hass)
     assert not registry.async_get_entity_id("switch", DOMAIN, f"{alone}_room0_room_priority")
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+async def test_use_humidification(hass: HomeAssistant, mock_config_entry, enabled) -> None:
+    home = load_home("elitepro-s1100-eim-l1-leak-sc5")
+    # The capture has Desired false while Reported is still true.
+    home["data"]["devices"][0]["configuration"]["Reported"]["HumidifierEnabled"] = enabled
+    api = home_api(home)
+    await setup_integration(hass, mock_config_entry, api)
+    (mac,) = api.macs
+    switch = eid(hass, "switch", f"{mac}_humidifier_enabled")
+    target = eid(hass, "number", f"{mac}_humidifier_setpoint")
+    assert hass.states.is_state(switch, "on" if enabled else "off")
+    before = hass.states.get(target).state
+    await hass.services.async_call(
+        "switch", "turn_off" if enabled else "turn_on", {"entity_id": switch}, blocking=True
+    )
+    api.async_set_humidifier_enabled.assert_awaited_once_with(mac, not enabled)
+    api.async_set_humidifier_setpoint.assert_not_awaited()
+    assert hass.states.get(target).state == before
+    assert hass.states.is_state(switch, "off" if enabled else "on")
+
+
+async def test_no_humidifier_switch_without_flag(hass: HomeAssistant, init_integration) -> None:
+    registry = er.async_get(hass)
+    assert not registry.async_get_entity_id("switch", DOMAIN, f"{MAC}_humidifier_enabled")

@@ -60,6 +60,7 @@ Entities only appear when your hardware actually supports them — no dead tiles
 | Emergency heat | `switch` | Shown only when the thermostat reports emergency-heat support |
 | Heat/Cool setpoint min & max | `number` | Guardrails for the setpoint range |
 | Freeze protection floor | `number` | A 35–45 °F "pipes shall not freeze" floor |
+| Use humidification | `switch` | Enable or disable humidification without changing the humidity target or window protection |
 | Humidifier / Dehumidifier setpoint | `number` | The humidity to work up or down to, in steps of 5%. Shown only when the thermostat reports them |
 | Auto-brightness, Idle screen wakes on motion | `switch` | The app's Display settings. Shown only when the thermostat reports them |
 | Auto-brightness offset, Idle screen style, color & contrast | `select` | The app's three offsets, eight styles, seven colors and three contrasts. Style 6 has no color, and a black or white background for a contrast |

@@ -1,8 +1,8 @@
 """Every push the client merges and every command it sends has a capture behind it.
 
 The API is reverse-engineered, so a shape nobody recorded is a guess, however plausible it
-reads. A capture is a home (``tests/homes``, see CONTRIBUTING.md) or one of the hand-sanitized
-frames in ``fixtures`` that predate homes.
+reads. A capture is a home (``tests/homes``, see CONTRIBUTING.md) or a sanitized frame
+in ``fixtures``.
 """
 
 from __future__ import annotations
@@ -86,7 +86,12 @@ def _captured_pushes() -> set[str]:
 def _captured_commands() -> set[str]:
     """Commands the cloud accepted. In a home that also takes the device's confirmation."""
     recorded = (json.loads(path.read_text()) for path in FIXTURES.glob("*_write.json"))
-    return {write["url"].rsplit("/", 1)[-1] for write in recorded if write["status"] == 202} | {
+    # Keep nested routes such as humidifier/status after the fixture device ID.
+    return {
+        _route(re.split(r"/(?:thermostats|device)/[^/]+/", write["url"], maxsplit=1)[1])
+        for write in recorded
+        if write["status"] == 202
+    } | {
         _route(write["command"])
         for device in _home_devices()
         for write in device.get("writes") or []
@@ -105,7 +110,7 @@ def test_every_merged_push_type_has_a_capture() -> None:
 
 def test_every_command_has_a_capture() -> None:
     sent = _commands_the_client_sends()
-    assert len(sent) == 16  # the scan found the client's commands
+    assert len(sent) == 17  # the scan found the client's commands
 
     missing = sent - _captured_commands()
 

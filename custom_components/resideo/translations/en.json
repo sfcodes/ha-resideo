@@ -192,6 +192,7 @@
       "commercial": { "name": "Commercial mode" }
     },
     "switch": {
+      "humidifier_enabled": { "name": "Use humidification" },
       "feels_like": { "name": "Feels like" },
       "auto_brightness": { "name": "Auto-brightness" },
       "idle_screen_motion_trigger": { "name": "Idle screen wakes on motion" },
