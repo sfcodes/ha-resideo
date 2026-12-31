@@ -72,6 +72,16 @@ def _outdoor_unit(coordinator: ResideoDataUpdateCoordinator) -> str:
     return UnitOfTemperature.FAHRENHEIT
 
 
+def _thermostat_temperature(d: ResideoDeviceData) -> StateType:
+    acc = d.rooms.thermostat_accessory
+    return acc.temperature_actual if acc else None
+
+
+def _thermostat_humidity(d: ResideoDeviceData) -> StateType:
+    acc = d.rooms.thermostat_accessory
+    return acc.indoor_humidity if acc else None
+
+
 def _co2(d: ResideoDeviceData) -> StateType:
     acc = d.rooms.thermostat_accessory
     return acc.co2 if acc else None
@@ -92,6 +102,13 @@ DEVICE_SENSORS: tuple[ResideoSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT,
         value_fn=lambda d: d.thermostat.indoor_temperature,
+    ),
+    ResideoSensorEntityDescription(
+        key="thermostat_temperature", translation_key="thermostat_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT,
+        value_fn=_thermostat_temperature,
+        exists_fn=lambda d: _thermostat_temperature(d) is not None,
     ),
     ResideoSensorEntityDescription(
         key="outdoor_temperature", translation_key="outdoor_temperature",
@@ -121,6 +138,13 @@ DEVICE_SENSORS: tuple[ResideoSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda d: d.thermostat.indoor_humidity,
         exists_fn=lambda d: d.thermostat.indoor_humidity is not None,
+    ),
+    ResideoSensorEntityDescription(
+        key="thermostat_humidity", translation_key="thermostat_humidity",
+        device_class=SensorDeviceClass.HUMIDITY, state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        value_fn=_thermostat_humidity,
+        exists_fn=lambda d: _thermostat_humidity(d) is not None,
     ),
     ResideoSensorEntityDescription(
         key="outdoor_humidity", translation_key="outdoor_humidity",
