@@ -126,3 +126,32 @@ async def test_no_indoor_humidity_no_humidity_sensor(hass: HomeAssistant, mock_c
     for mac in api.macs:
         assert registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_indoor_temperature")
         assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_indoor_humidity")
+
+
+async def test_thermostat_readings_with_own_room_deselected(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """The first thermostat controls from remote rooms but still reports its own readings."""
+    api = home_api(load_home("elitepro-s1200-redlink-own-room-off"))
+    await setup_integration(hass, mock_config_entry, api)
+    mac = api.macs[0]
+
+    temp = hass.states.get(eid(hass, "sensor", f"{mac}_thermostat_temperature"))
+    humidity = hass.states.get(eid(hass, "sensor", f"{mac}_thermostat_humidity"))
+    assert float(temp.state) == 74.43
+    assert temp.attributes["unit_of_measurement"] == "°F"
+    assert float(humidity.state) == 40
+    assert humidity.attributes["unit_of_measurement"] == "%"
+    assert float(hass.states.get(eid(hass, "sensor", f"{mac}_indoor_temperature")).state) == 72
+    assert float(hass.states.get(eid(hass, "sensor", f"{mac}_indoor_humidity")).state) == 39
+
+
+async def test_no_thermostat_accessory_no_local_readings(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    api = home_api(load_home("jasper-t5-x2"))
+    await setup_integration(hass, mock_config_entry, api)
+    registry = er.async_get(hass)
+    for mac in api.macs:
+        assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_thermostat_temperature")
+        assert not registry.async_get_entity_id("sensor", DOMAIN, f"{mac}_thermostat_humidity")

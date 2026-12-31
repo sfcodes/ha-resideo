@@ -133,10 +133,12 @@
   "entity": {
     "sensor": {
       "indoor_temperature": { "name": "Indoor temperature" },
+      "thermostat_temperature": { "name": "Thermostat temperature" },
       "outdoor_temperature": { "name": "Outdoor temperature" },
       "discharge_air_temperature": { "name": "Discharge air temperature" },
       "return_air_temperature": { "name": "Return air temperature" },
       "indoor_humidity": { "name": "Indoor humidity" },
+      "thermostat_humidity": { "name": "Thermostat humidity" },
       "outdoor_humidity": { "name": "Outdoor humidity" },
       "tvoc": { "name": "VOC" },
       "battery_status": { "name": "Battery" },

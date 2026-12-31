@@ -48,6 +48,7 @@ Entities only appear when your hardware actually supports them — no dead tiles
 | Thermostat | `climate` | Current temperature & humidity; heat / cool / off (+ auto where supported); target temperature or range; fan **Auto / Circulate / On**; presets **Follow schedule / Temporary hold / Permanent hold** |
 | Indoor / Outdoor temperature | `sensor` | Shown in your Home Assistant unit system (°F/°C) |
 | Indoor / Outdoor humidity | `sensor` | |
+| Thermostat temperature / humidity | `sensor` | Measured at the thermostat itself, even when other rooms have priority. Indoor temperature and humidity still follow the display |
 | Discharge / Return air temperature | `sensor` | Duct probes on an equipment interface module. Refreshed every few minutes, not live |
 | Carbon dioxide, VOC | `sensor` | Air-quality models only |
 | Connectivity | `binary_sensor` | Reports **Disconnected** when the thermostat drops offline |
