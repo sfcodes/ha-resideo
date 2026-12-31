@@ -553,3 +553,15 @@ async def test_invalid_refresh_token_raises_auth_error(session) -> None:
         m.post(OAUTH_TOKEN_URL, status=401)
         with pytest.raises(ResideoAuthError):
             await client.async_ensure_token()
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_humidifier_status(session, fixture_loader, enabled) -> None:
+    write = fixture_loader("humidifier_status_write.json")
+    assert write["confirmation"]["success"] is True
+    with aioresponses() as m:
+        m.put(write["url"], status=write["status"], payload=write["response_body"])
+        await _fresh_client(session).set_humidifier_enabled(MAC, enabled)
+        (request,) = m.requests[(write["method"], URL(write["url"]))]
+        assert request.kwargs["json"] == {**write["request_body"], "Enable": enabled}
+        assert request.kwargs["json"]["Enable"] is enabled

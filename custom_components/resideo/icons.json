@@ -52,6 +52,7 @@
       "commercial": { "default": "mdi:office-building" }
     },
     "switch": {
+      "humidifier_enabled": { "default": "mdi:air-humidifier" },
       "feels_like": { "default": "mdi:thermometer-lines" },
       "auto_brightness": { "default": "mdi:brightness-auto" },
       "idle_screen_motion_trigger": { "default": "mdi:motion-sensor" },

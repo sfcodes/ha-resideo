@@ -106,6 +106,11 @@ class ResideoConfiguration(ResideoBaseObject):
 
     # -- humidifier / dehumidifier --------------------------------------------
     @property
+    def humidifier_enabled(self) -> bool | None:
+        """Use Humidification, absent when the thermostat has no humidifier."""
+        return self.reported.get("HumidifierEnabled")
+
+    @property
     def humidifier_setpoint_range(self) -> tuple[int, int] | None:
         """``(min, max)`` % RH the humidifier can be set to, or ``None`` when not reported."""
         return self._humidity_range("Humidification")
@@ -116,8 +121,7 @@ class ResideoConfiguration(ResideoBaseObject):
         return self._humidity_range("Dehumidification")
 
     def _humidity_range(self, prefix: str) -> tuple[int, int] | None:
-        # ``HumidifierEnabled`` / ``DehumidifierEnabled`` sit next to these and have only been
-        # seen ``True``; a thermostat without the equipment reports none of the keys.
+        # The setpoint range remains available when humidification is switched off.
         low = self.reported.get(f"{prefix}MinimumSetpoint")
         high = self.reported.get(f"{prefix}MaximumSetpoint")
         if low is None or high is None:

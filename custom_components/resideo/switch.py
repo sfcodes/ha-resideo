@@ -1,6 +1,7 @@
 """Switch platform for the Resideo integration — writable boolean settings.
 
 Device switches map to consumer-API commands verified live (``resideo-api-spec.md`` §4):
+- **Use Humidification** (``humidifier/status`` → configuration ``Reported.HumidifierEnabled``)
 - **Feels Like** (``feelsLike`` → ``Reported.FeelsLikeEnabled``)
 - **Adaptive Recovery** (``adaptiveIntelligentRecovery`` ``Mode`` → ``Reported.ActiveAdaptiveRecoveryMode``)
 - **Schedule** (``schedule/enabled`` → ``Reported.ScheduleEnabled``)
@@ -82,6 +83,13 @@ DEVICE_SWITCHES: tuple[ResideoSwitchEntityDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         value_fn=lambda d: d.thermostat.feels_like_enabled,
         set_fn=lambda api, mac, on: api.async_set_feels_like(mac, on),
+    ),
+    ResideoSwitchEntityDescription(
+        key="humidifier_enabled",
+        translation_key="humidifier_enabled",
+        value_fn=lambda d: d.configuration.humidifier_enabled,
+        set_fn=lambda api, mac, on: api.async_set_humidifier_enabled(mac, on),
+        exists_fn=lambda d: d.configuration.humidifier_enabled is not None,
     ),
     ResideoSwitchEntityDescription(
         key="adaptive_recovery",
