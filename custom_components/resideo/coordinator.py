@@ -1,26 +1,32 @@
 """DataUpdateCoordinator for the Resideo integration — push via SignalR (spec §9).
 
 Reads are **push-only**: there is no periodic poll (``update_interval=None``). REST is used only
-to **bootstrap** at setup and to **resync** once on each (re)connect. Live state arrives over the
-Azure SignalR stream and is merged into the cached shadow. If the stream fails, the coordinator
+to **bootstrap** at setup and to **resync** a while after each (re)connect. Live state arrives over
+the Azure SignalR stream and is merged into the cached shadow. If the stream fails, the coordinator
 **reports an error** (entities go unavailable) — it never silently falls back to polling.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
+from functools import partial
+from time import monotonic
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryError,
     ConfigEntryNotReady,
 )
 from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .aioresideo import (
@@ -32,6 +38,7 @@ from .aioresideo import (
     ResideoClient,
     ResideoConfiguration,
     ResideoEvent,
+    ResideoLiveFeed,
     ResideoLocation,
     ResideoPriority,
     ResideoRooms,
@@ -68,6 +75,17 @@ STREAM_CONNECT_TIMEOUT = 30
 # a just-written value settle on the cloud before we re-read it.
 RESYNC_DEBOUNCE = 3.0
 
+# The re-read after a reconnect waits this long, so locations that reconnect together share one,
+# and starts at least the second number of seconds after the last. Its thermostats are read one at
+# a time with a pause between them.
+RECONNECT_RESYNC_DELAY = 60.0
+RECONNECT_RESYNC_MIN_GAP = 300.0
+RESYNC_SPACING = 2.0
+
+# After an HTTP 429, send no re-reads for this long, doubling while the refusals go on.
+RATE_LIMIT_BACKOFF = 60.0
+RATE_LIMIT_BACKOFF_MAX = 900.0
+
 
 @dataclass
 class ResideoDeviceData:
@@ -77,6 +95,10 @@ class ResideoDeviceData:
     rooms: ResideoRooms  # /group/0/rooms — remote room sensors (may be empty)
     configuration: ResideoConfiguration  # /configuration — capabilities/equipment (may be empty)
     priority: ResideoPriority  # /priority — room priority/selection (may be empty)
+
+
+def _is_rate_limit(err: ResideoError) -> bool:
+    return isinstance(err, ResideoApiError) and err.status == 429
 
 
 class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDeviceData]]):
@@ -119,9 +141,19 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             immediate=False,
             function=self.async_refresh,
         )
-        # How many re-reads on a reconnect are running (see ``_on_stream_connected``). A count,
-        # not a flag: an account with two locations has two streams, and they reconnect together.
-        self._reconnect_resyncs = 0
+        # The paced re-read (see ``_async_paced_resync``): the thermostats waiting for one, the
+        # timer that starts it, and the ones whose last paced read failed.
+        self._resync_due: set[str] = set()
+        self._resync_timer: CALLBACK_TYPE | None = None
+        self._resync_timer_due = 0.0
+        self._resync_task: asyncio.Task[None] | None = None
+        self._last_resync = float("-inf")
+        self._failed_reads: set[str] = set()
+        self._rate_limited_until = float("-inf")
+        self._rate_limit_backoff = RATE_LIMIT_BACKOFF
+        # One entry per read in progress: the pushes that arrived for each thermostat since its
+        # read began, which the snapshot may be too old to hold (see ``_collecting_pushes``).
+        self._reads: list[dict[str, list[ResideoLiveFeed]]] = []
         # accessoryValue (remote-sensor occupancy config) has no per-field merge, so every write
         # must send the full body — but its three controls (sensitivity + the two exclude flags)
         # are separate entities. These per-accessory optimistic overrides are the shared source for
@@ -205,43 +237,60 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         """Bootstrap / resync read (NOT a periodic poll).
 
         Reads the shadow + rooms + configuration + priority per thermostat. The ``/priority`` read
-        also (re)warms the SignalR live feed (spec §9.2). Runs at setup and once per (re)connect.
+        also (re)warms the SignalR live feed (spec §9.2). Runs at setup, after a command, and for
+        a push that isn't merged; a reconnect has a re-read of its own (``_async_paced_resync``).
 
         Failures are isolated per device: a failing thermostat keeps its previous snapshot (or
         drops out if it never had one) so the others stay live; only every-device-failing raises.
+        Once loaded, an HTTP 429 ends the pass: the rest keep their state and are read later.
         """
-        result: dict[str, ResideoDeviceData] = {}
+        with self._collecting_pushes() as pushed:
+            return await self._async_read_all(pushed)
+
+    async def _async_read_all(
+        self, pushed: dict[str, list[ResideoLiveFeed]]
+    ) -> dict[str, ResideoDeviceData]:
+        read: dict[str, ResideoDeviceData] = {}
         failures: list[str] = []
+        held: list[str] = []  # not read, or refused, because of a rate limit
         # Kept as the exception, not just its text: a total 503 is reported to the user very
         # differently from an ordinary read failure (see availability.py).
         unavailable: ResideoUnavailableError | None = None
         for mac in self._macs:
+            pushed[mac] = []
             try:
-                result[mac] = await self.async_read_device(mac)
-                self.capture.record_read(mac)
+                if self.data and self._rate_limited:
+                    held.append(mac)
+                else:
+                    read[mac] = await self.async_read_device(mac)
             except ResideoAuthError as err:
                 raise ConfigEntryAuthFailed(str(err)) from err
             except (ResideoConnectionError, ResideoError) as err:
-                if isinstance(err, ResideoUnavailableError):
-                    unavailable = err
-                failures.append(f"{self._label(mac)}: {err}")
-                previous = (self.data or {}).get(mac)
-                if previous is not None:
-                    result[mac] = previous
+                if self.data and _is_rate_limit(err):
+                    self._back_off()
+                    held.append(mac)
+                else:
+                    if isinstance(err, ResideoUnavailableError):
+                        unavailable = err
+                    failures.append(f"{self._label(mac)}: {err}")
+        result = dict(self.data or {})
+        for mac, data in read.items():
+            self.capture.record_read(mac)
+            result[mac] = self._replay(mac, data, pushed[mac])
+        if held:
+            self._resync_due.update(held)
+            self._schedule_paced_resync(0)
+        else:
+            self._rate_limit_backoff = RATE_LIMIT_BACKOFF
+        if not read:
+            if unavailable is not None:
+                async_report_unavailable(self.hass, self.config_entry, unavailable)
+                raise UpdateFailed(unavailable_reason(unavailable))
+            if held and self.last_update_success:
+                return result  # a rate limit passes, and pushes still arrive
+            raise UpdateFailed("; ".join(failures) or "Resideo is limiting requests (HTTP 429)")
+        self._failed_reads.difference_update(read)
         if failures:
-            if len(failures) == len(self._macs):
-                if unavailable is not None:
-                    async_report_unavailable(self.hass, self.config_entry, unavailable)
-                    raise UpdateFailed(unavailable_reason(unavailable))
-                if self._reconnect_resyncs and self.data and self.last_update_success:
-                    _LOGGER.warning(
-                        "Resync on reconnect failed, reading again in %.0fs: %s",
-                        RESYNC_DEBOUNCE,
-                        "; ".join(failures),
-                    )
-                    self.schedule_resync()
-                    return self.data
-                raise UpdateFailed("; ".join(failures))
             _LOGGER.warning(
                 "Resync failed for %d of %d thermostat(s): %s",
                 len(failures),
@@ -264,13 +313,19 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         across API versions (``/priority`` and ``/group/0/rooms`` are v1, the shadow is v2 — see
         ``aioresideo/const.py``), a version-scoped refusal would strip every room sensor off the
         device while the shadow kept working and nothing ever reported a problem.
+
+        A 429 is the same once there is a snapshot to keep. At setup there is none, and a
+        thermostat without its room sensors is better than no thermostat.
         """
+        loaded = mac in (self.data or {})
         thermostat = await self.api.async_get_device(mac)
         try:
             rooms = await self.api.async_get_rooms(mac)
         except ResideoUnavailableError:
             raise
         except ResideoApiError as err:
+            if loaded and _is_rate_limit(err):
+                raise
             _LOGGER.debug("No room sensors for %s (%s)", self._label(mac), err)
             rooms = ResideoRooms({})
         try:
@@ -278,6 +333,8 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         except ResideoUnavailableError:
             raise
         except ResideoApiError as err:
+            if loaded and _is_rate_limit(err):
+                raise
             _LOGGER.debug("No configuration for %s (%s)", self._label(mac), err)
             configuration = ResideoConfiguration({})
         try:
@@ -285,6 +342,8 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         except ResideoUnavailableError:
             raise
         except ResideoApiError as err:
+            if loaded and _is_rate_limit(err):
+                raise
             _LOGGER.debug("No priority for %s (%s)", self._label(mac), err)
             priority = ResideoPriority({})
         return ResideoDeviceData(
@@ -471,7 +530,7 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
                     target.node_id,
                     device_ids,
                     self._on_stream_event,
-                    on_connected=self._on_stream_connected,
+                    on_connected=partial(self._on_stream_connected, device_ids),
                     on_error=self._on_stream_error,
                 )
             )
@@ -500,11 +559,16 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             )
 
     async def async_stop_streams(self) -> None:
-        """Tear down all streams (graceful unsubscribe + close) + cancel the resync debouncer."""
+        """Tear down all streams (graceful unsubscribe + close) + cancel every pending resync."""
         streams, self._streams = self._streams, []
         for stream in streams:
             await stream.async_stop()
         self._resync_debouncer.async_shutdown()
+        if self._resync_task is not None:
+            self._resync_task.cancel()
+        if self._resync_timer is not None:
+            self._resync_timer()
+            self._resync_timer = None
 
     def _log_event(
         self, kind: str, device_id: str | None, name: str | None, value: Any, section: str
@@ -572,18 +636,43 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
             # resync to reflect it without guessing its push shape.
             self.schedule_resync()
             return
-        new_shadow, new_rooms = apply_live_feed(
-            current.thermostat.attributes, current.rooms.attributes, event
-        )
-        updated = ResideoDeviceData(
-            thermostat=ResideoThermostat(new_shadow),
-            rooms=ResideoRooms(new_rooms),
-            configuration=current.configuration,
-            priority=current.priority,
-        )
-        self.capture.record_merge(event.device_id)
+        for pushed in self._reads:
+            if event.device_id in pushed:
+                pushed[event.device_id].append(event)
+        updated = self._replay(event.device_id, current, [event])
         # Pushes the new data AND clears any prior error state -> entities available again.
         self.async_set_updated_data({**self.data, event.device_id: updated})
+
+    def _replay(
+        self, mac: str, data: ResideoDeviceData, events: Iterable[ResideoLiveFeed]
+    ) -> ResideoDeviceData:
+        """``data`` with these pushes merged into it."""
+        for event in events:
+            new_shadow, new_rooms = apply_live_feed(
+                data.thermostat.attributes, data.rooms.attributes, event
+            )
+            data = ResideoDeviceData(
+                thermostat=ResideoThermostat(new_shadow),
+                rooms=ResideoRooms(new_rooms),
+                configuration=data.configuration,
+                priority=data.priority,
+            )
+            self.capture.record_merge(mac)
+        return data
+
+    @contextmanager
+    def _collecting_pushes(self) -> Iterator[dict[str, list[ResideoLiveFeed]]]:
+        """Collect the pushes that arrive for the thermostats the caller puts in the dict.
+
+        Reading a large account takes a while and pushes go on arriving. A snapshot taken before
+        one of them would put the old value back, so the reader merges them into it again.
+        """
+        pushed: dict[str, list[ResideoLiveFeed]] = {}
+        self._reads.append(pushed)
+        try:
+            yield pushed
+        finally:
+            self._reads = [other for other in self._reads if other is not pushed]
 
     @callback
     def schedule_resync(self) -> None:
@@ -595,20 +684,125 @@ class ResideoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ResideoDevice
         """
         self._resync_debouncer.async_schedule_call()
 
-    async def _on_stream_connected(self) -> None:
-        """Resync once on each (re)connect — catch changes missed while down + never-pushed fields.
+    async def _on_stream_connected(self, device_ids: list[str]) -> None:
+        """Have the location's thermostats read again: changes missed while down, and the fields
+        that are never pushed.
 
-        The connection is cycled every few minutes, so this read runs that often, and now and
-        then one of them fails for no lasting reason. The state held is then as old as the last
-        push; failing the update turned every entity unavailable until the next read. So one
-        failed read here keeps the state and reads again; the second failure is reported. A 503
-        and a rejected token are reported at once, as everywhere else.
+        Each location's connection is cycled every few minutes, and several often drop together.
+        Reading the whole account at once for each of them ran a large one into Resideo's rate
+        limit, so this only notes which thermostats are due. With the entities unavailable there
+        is nothing to keep showing meanwhile, and the read starts right away.
         """
-        self._reconnect_resyncs += 1
-        try:
-            await self.async_refresh()
-        finally:
-            self._reconnect_resyncs -= 1
+        self._resync_due.update(device_ids)
+        delay = 0.0
+        if self.last_update_success:
+            next_allowed = self._last_resync + RECONNECT_RESYNC_MIN_GAP - monotonic()
+            delay = max(RECONNECT_RESYNC_DELAY, next_allowed)
+        self._schedule_paced_resync(delay)
+
+    # -- paced resync ---------------------------------------------------------
+    @property
+    def _rate_limited(self) -> bool:
+        return monotonic() < self._rate_limited_until
+
+    def _back_off(self) -> None:
+        """Send no re-reads for a while after an HTTP 429."""
+        if self._rate_limited:
+            return  # two reads ran into the same limit
+        _LOGGER.warning(
+            "Resideo is limiting requests (HTTP 429), reading again in %.0fs",
+            self._rate_limit_backoff,
+        )
+        self._rate_limited_until = monotonic() + self._rate_limit_backoff
+        self._rate_limit_backoff = min(self._rate_limit_backoff * 2, RATE_LIMIT_BACKOFF_MAX)
+
+    @callback
+    def _schedule_paced_resync(self, delay: float) -> None:
+        """Start the paced resync in ``delay`` seconds, or when a rate limit allows it.
+
+        Everyone who asks shares one timer, and it only ever moves earlier.
+        """
+        now = monotonic()
+        due = max(now + delay, self._rate_limited_until)
+        if self._resync_timer is not None:
+            if self._resync_timer_due <= due:
+                return
+            self._resync_timer()
+        self._resync_timer_due = due
+        self._resync_timer = async_call_later(
+            self.hass, due - now, HassJob(self._start_paced_resync, cancel_on_shutdown=True)
+        )
+
+    @callback
+    def _start_paced_resync(self, _now: datetime) -> None:
+        self._resync_timer = None
+        if self._resync_task is not None and not self._resync_task.done():
+            return  # it schedules another when it ends, for whatever became due meanwhile
+        self._resync_task = self.config_entry.async_create_background_task(
+            self.hass, self._async_paced_resync(), name=f"{DOMAIN}_resync"
+        )
+
+    async def _async_paced_resync(self) -> None:
+        """Read the thermostats that are due, one at a time, showing each as it arrives.
+
+        Now and then a read fails for no lasting reason, while the state held is only as old as
+        the last push. So a failed one keeps its state and is read once more; entities go
+        unavailable when that fails too and no thermostat in the account can be read. A 503 from
+        all of them and a rejected token are reported at once, as everywhere else.
+        """
+        due = [mac for mac in self._macs if mac in self._resync_due]
+        self._resync_due.clear()
+        self._last_resync = monotonic()
+        failed: dict[str, ResideoError] = {}
+        for index, mac in enumerate(due):
+            if index:
+                await asyncio.sleep(RESYNC_SPACING)
+            if self._rate_limited:
+                self._resync_due.update(due[index:])
+                break
+            try:
+                with self._collecting_pushes() as pushed:
+                    pushed[mac] = []
+                    data = await self.async_read_device(mac)
+            except ResideoAuthError as err:
+                self._on_stream_error(err)
+                return
+            except ResideoError as err:
+                if _is_rate_limit(err):
+                    self._back_off()
+                    self._resync_due.update(due[index:])
+                    break
+                failed[mac] = err
+                continue
+            self.capture.record_read(mac)
+            data = self._replay(mac, data, pushed[mac])
+            async_clear_unavailable(self.hass, self.config_entry)
+            self.async_set_updated_data({**self.data, mac: data})
+        else:
+            self._rate_limit_backoff = RATE_LIMIT_BACKOFF
+        if failed:
+            self._handle_failed_reads(failed)
+        self._failed_reads.difference_update(due)
+        self._failed_reads.update(failed)
+        if self._resync_due:
+            self._schedule_paced_resync(RESYNC_DEBOUNCE)
+
+    def _handle_failed_reads(self, failed: dict[str, ResideoError]) -> None:
+        """Read again what failed for the first time, and report an account that can't be read."""
+        reasons = "; ".join(f"{self._label(mac)}: {err}" for mac, err in failed.items())
+        again = failed.keys() - self._failed_reads
+        if self._failed_reads | failed.keys() >= set(self._macs):
+            refusal = next(
+                (err for err in failed.values() if isinstance(err, ResideoUnavailableError)), None
+            )
+            if refusal is not None:
+                self._on_stream_error(refusal)
+                return
+            if not again:
+                self.async_set_update_error(UpdateFailed(reasons))
+                return
+        _LOGGER.warning("Resync after a reconnect failed: %s", reasons)
+        self._resync_due.update(again)
 
     @callback
     def _on_stream_error(self, err: Exception) -> None:

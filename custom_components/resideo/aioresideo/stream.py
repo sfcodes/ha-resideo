@@ -197,10 +197,10 @@ class ResideoStream:
         )
         self._last_frame = time.monotonic()
         self._feed_expiry = time.time() + SIGNALR_FEED_TTL_FALLBACK
-        # Keepalive must run before the (potentially slow) resync below, or a degraded REST
+        # Keepalive must run before the (potentially slow) reads below, or a degraded REST
         # API would starve the fresh socket of pings and the server would drop it mid-setup.
         self._keepalive_task = asyncio.create_task(self._keepalive())
-        # Resync first (so HA has fresh data); its /priority reads also help warm the feed.
+        # The caller decides when to re-read what was missed while the connection was down.
         if self._on_connected is not None:
             try:
                 await self._on_connected()
